@@ -43,26 +43,26 @@ struct OverviewView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 24) {
-                legacyOverviewHeader
+        Group {
+            if visibleCards.isEmpty {
+                ContentUnavailableView(
+                    "暂无显示的卡片",
+                    systemImage: "square.stack.3d.up.slash",
+                    description: Text("可在右上角概览设置中重新开启卡片")
+                )
+            } else {
+                ScrollView {
+                    VStack(spacing: 24) {
+                        legacyOverviewHeader
 
-                if visibleCards.isEmpty {
-                    ContentUnavailableView(
-                        "暂无显示的卡片",
-                        systemImage: "square.stack.3d.up.slash",
-                        description: Text("可在右上角概览设置中重新开启卡片")
-                    )
-                    .padding(.top, 40)
-                } else {
-                    responsiveOverviewContent
+                        responsiveOverviewContent
+                    }
                 }
-
-                Spacer(minLength: 40)
+                .contentMargins(.bottom, 30, for: .scrollContent)
+                .navigationSubtitleCompat(overviewSubtitle)
             }
         }
         .navigationTitle("概览")
-        .navigationSubtitleCompat(overviewSubtitle)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 NavigationLink(value: AppRoutes.overviewSettings.entry()) {
@@ -77,14 +77,10 @@ struct OverviewView: View {
             isAutoSortEnabled = newValue
         }
         .onReceive(MMKVHelper.OverviewSettings.$cardOrder) { newValue in
-            let ordered = OverviewCard.sanitized(newValue)
-            let hidden = MMKVHelper.OverviewSettings.hiddenCards
-            visibleCards = ordered.filter { !hidden.contains($0) }
+            visibleCards = MMKVHelper.OverviewSettings.visibleCards
         }
         .onReceive(MMKVHelper.OverviewSettings.$hiddenCardIDs) { newValue in
-            let ordered = MMKVHelper.OverviewSettings.orderedCards
-            let hidden = Set(newValue.compactMap(OverviewCard.init(rawValue:)))
-            visibleCards = ordered.filter { !hidden.contains($0) }
+            visibleCards = MMKVHelper.OverviewSettings.visibleCards
         }
     }
 
