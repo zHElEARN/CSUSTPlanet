@@ -6,11 +6,12 @@
 //
 
 import CSUSTKit
+import Foundation
 import OSLog
 import WidgetKit
 
 struct AssignmentsProvider: TimelineProvider {
-    private let refreshEntryCount = 12
+    private let timelineReloadInterval: TimeInterval = 3600
 
     func placeholder(in context: Context) -> AssignmentsEntry {
         .mockEntry()
@@ -30,25 +31,22 @@ struct AssignmentsProvider: TimelineProvider {
         Task {
             TrackHelper.shared.views(path: ["Widget", "TodoAssignmentsWidget", "Timeline"])
 
-            let isAutoRefresh = MMKVHelper.WidgetSettings.Assignments.isAutoRefresh
-            let refreshInterval = MMKVHelper.WidgetSettings.Assignments.refreshFrequency  // hours
+            if MMKVHelper.WidgetSettings.Assignments.isAutoRefresh {
+                let networkRefreshInterval = TimeInterval(MMKVHelper.WidgetSettings.Assignments.refreshFrequency) * 3600
+                let needsNetworkRefresh =
+                    MMKVHelper.Assignments.cache.map { cache in
+                        Date.now.timeIntervalSince(cache.cachedAt) >= networkRefreshInterval
+                    } ?? true
 
-            let policy: TimelineReloadPolicy = isAutoRefresh ? .after(.now.addingTimeInterval(Double(refreshInterval) * 3600)) : .never
-
-            if isAutoRefresh {
-                if let cache = MMKVHelper.Assignments.cache, cache.cachedAt.addingTimeInterval(30 * 60) < .now {
-                    await RefreshAssignmentsTimelineIntent.update()
-                } else if MMKVHelper.Assignments.cache == nil {
+                if needsNetworkRefresh {
                     await RefreshAssignmentsTimelineIntent.update()
                 }
             }
 
-            guard let cache = MMKVHelper.Assignments.cache else {
-                completion(Timeline(entries: [AssignmentsEntry(date: .now, data: nil, lastUpdated: nil)], policy: policy))
-                return
-            }
-
-            completion(Timeline(entries: [AssignmentsEntry(date: .now, data: cache.value, lastUpdated: cache.cachedAt)], policy: policy))
+            let cache = MMKVHelper.Assignments.cache
+            let now = Date.now
+            let entry = AssignmentsEntry(date: now, data: cache?.value, lastUpdated: cache?.cachedAt)
+            completion(Timeline(entries: [entry], policy: .after(now.addingTimeInterval(timelineReloadInterval))))
         }
     }
 }
