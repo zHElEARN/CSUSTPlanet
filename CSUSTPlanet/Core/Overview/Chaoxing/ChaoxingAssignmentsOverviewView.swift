@@ -15,29 +15,6 @@ struct ChaoxingAssignmentsOverviewView: View {
 
     @Environment(Router.self) private var router
 
-    /// 有截止时间的作业按截止时间升序排在前面，无截止时间排在最后
-    private var assignmentsWithDeadline: [ChaoxingHelper.Assignment] {
-        (cache?.value ?? [])
-            .filter { $0.deadline != nil }
-            .enumerated()
-            .sorted { lhs, rhs in
-                let lhsDeadline = lhs.element.deadline
-                let rhsDeadline = rhs.element.deadline
-
-                if let lhsDeadline, let rhsDeadline, lhsDeadline != rhsDeadline {
-                    return lhsDeadline < rhsDeadline
-                }
-                if lhsDeadline == nil, rhsDeadline != nil {
-                    return false
-                }
-                if lhsDeadline != nil, rhsDeadline == nil {
-                    return true
-                }
-                return lhs.offset < rhs.offset
-            }
-            .map(\.element)
-    }
-
     var body: some View {
         Button(action: { router.open(AppRoutes.chaoxingAssignments.entry()) }) {
             CustomGroupBox {
@@ -60,6 +37,10 @@ struct ChaoxingAssignmentsOverviewView: View {
 
     @ViewBuilder
     private var cardContent: some View {
+        let sortedAssignments = (cache?.value ?? [])
+            .filter { $0.deadline != nil }
+            .sortedByActionAndDeadline()
+
         VStack(alignment: .leading, spacing: 14) {
             HStack {
                 Text("学习通作业")
@@ -84,7 +65,7 @@ struct ChaoxingAssignmentsOverviewView: View {
                 .disabled(isLoading)
             }
 
-            if assignmentsWithDeadline.isEmpty {
+            if sortedAssignments.isEmpty {
                 Text("暂无作业")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -93,7 +74,7 @@ struct ChaoxingAssignmentsOverviewView: View {
                     .redacted(reason: isLoading ? .placeholder : [])
             } else {
                 VStack(alignment: .leading, spacing: 8) {
-                    ForEach(assignmentsWithDeadline, id: \.self) { assignment in
+                    ForEach(sortedAssignments, id: \.self) { assignment in
                         ChaoxingAssignmentOverviewRow(assignment: assignment)
                     }
                 }

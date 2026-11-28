@@ -417,7 +417,7 @@ final class ScheduleEventStore {
             }
 
             let details = [
-                detail("状态", assignment.status.rawValue)
+                detail("状态", assignment.status.text)
             ].compactMap { $0 }
 
             return ScheduleEvent(

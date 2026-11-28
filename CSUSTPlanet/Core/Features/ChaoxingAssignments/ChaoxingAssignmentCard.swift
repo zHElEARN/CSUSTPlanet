@@ -19,8 +19,8 @@ struct ChaoxingAssignmentCard: View {
     }
 
     private var deadlineStyle: RelativeDateStyle? {
-        assignment.deadline.map {
-            RelativeDateStyle.assignment(deadline: $0, isSubmitted: assignment.isCompleted)
+        assignment.deadline.map { deadline in
+            RelativeDateStyle.assignment(deadline: deadline, isSubmitted: !assignment.needsAction)
         }
     }
 
@@ -134,7 +134,7 @@ struct ChaoxingAssignmentCard: View {
 
     private var statusBadge: some View {
         RelativeDateBadge(
-            text: assignment.status.rawValue,
+            text: assignment.status.text,
             style: .secondary,
             font: .caption2.bold(),
             horizontalPadding: 6,
