@@ -49,6 +49,7 @@ struct ChaoxingAssignmentsView: View {
                 try await AuthManager.shared.chaoxingHelper.getAssignments()
             }
             MMKVHelper.ChaoxingAssignments.cache = Cached(cachedAt: .now, value: fetchedAssignments)
+            WidgetTimelineRefreshHelper.reloadChaoxingAssignments()
         } catch {
             errorToast.show(message: error.localizedDescription)
         }

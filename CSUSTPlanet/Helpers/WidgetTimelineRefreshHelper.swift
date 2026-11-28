@@ -11,6 +11,7 @@ import WidgetKit
 
 enum WidgetTimelineRefreshHelper {
     private static let assignmentsWidgetKind = "TodoAssignmentsWidget"
+    private static let chaoxingAssignmentsWidgetKind = "ChaoxingAssignmentsWidget"
     private static let gradeAnalysisWidgetKind = "GradeAnalysisWidget"
     private static let todayCoursesWidgetKind = "TodayCoursesWidget"
     private static let weeklyCoursesWidgetKind = "WeeklyCoursesWidget"
@@ -19,6 +20,12 @@ enum WidgetTimelineRefreshHelper {
     static func reloadAssignments() {
         #if canImport(WidgetKit)
         WidgetCenter.shared.reloadTimelines(ofKind: assignmentsWidgetKind)
+        #endif
+    }
+
+    static func reloadChaoxingAssignments() {
+        #if canImport(WidgetKit)
+        WidgetCenter.shared.reloadTimelines(ofKind: chaoxingAssignmentsWidgetKind)
         #endif
     }
 

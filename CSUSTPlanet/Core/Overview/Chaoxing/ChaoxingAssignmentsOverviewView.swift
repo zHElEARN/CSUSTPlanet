@@ -95,6 +95,7 @@ struct ChaoxingAssignmentsOverviewView: View {
                 try await AuthManager.shared.chaoxingHelper.getAssignments()
             }
             MMKVHelper.ChaoxingAssignments.cache = Cached(cachedAt: .now, value: fetchedAssignments)
+            WidgetTimelineRefreshHelper.reloadChaoxingAssignments()
         } catch {
             // [INFO] 暂时不处理错误
         }
