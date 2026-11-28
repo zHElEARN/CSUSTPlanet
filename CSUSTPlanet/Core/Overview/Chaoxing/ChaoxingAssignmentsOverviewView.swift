@@ -6,6 +6,7 @@
 //
 
 import CSUSTKit
+import Foundation
 import SwiftUI
 
 struct ChaoxingAssignmentsOverviewView: View {
@@ -73,9 +74,11 @@ struct ChaoxingAssignmentsOverviewView: View {
                     .padding(.vertical, 8)
                     .redacted(reason: isLoading ? .placeholder : [])
             } else {
-                VStack(alignment: .leading, spacing: 8) {
-                    ForEach(sortedAssignments, id: \.self) { assignment in
-                        ChaoxingAssignmentOverviewRow(assignment: assignment)
+                TimelineView(.periodic(from: .now, by: 60)) { context in
+                    VStack(alignment: .leading, spacing: 8) {
+                        ForEach(sortedAssignments, id: \.self) { assignment in
+                            ChaoxingAssignmentOverviewRow(assignment: assignment, now: context.date)
+                        }
                     }
                 }
                 .redacted(reason: isLoading ? .placeholder : [])
@@ -102,9 +105,10 @@ struct ChaoxingAssignmentsOverviewView: View {
 
 private struct ChaoxingAssignmentOverviewRow: View {
     let assignment: ChaoxingHelper.Assignment
+    let now: Date
 
     private var deadlineStyle: RelativeDateStyle {
-        assignment.deadline.map { RelativeDateStyle.assignment(deadline: $0) } ?? .secondary
+        assignment.deadline.map { RelativeDateStyle.assignment(deadline: $0, now: now) } ?? .secondary
     }
 
     var body: some View {
