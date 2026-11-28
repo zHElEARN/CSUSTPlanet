@@ -38,9 +38,7 @@ struct ChaoxingAssignmentsOverviewView: View {
 
     @ViewBuilder
     private var cardContent: some View {
-        let sortedAssignments = (cache?.value ?? [])
-            .filter { $0.deadline != nil }
-            .sortedByActionAndDeadline()
+        let actionableAssignments = (cache?.value ?? []).actionableAssignmentsSortedByDeadline()
 
         VStack(alignment: .leading, spacing: 14) {
             HStack {
@@ -66,8 +64,8 @@ struct ChaoxingAssignmentsOverviewView: View {
                 .disabled(isLoading)
             }
 
-            if sortedAssignments.isEmpty {
-                Text("暂无作业")
+            if actionableAssignments.isEmpty {
+                Text("暂无待处理作业")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity)
@@ -76,7 +74,7 @@ struct ChaoxingAssignmentsOverviewView: View {
             } else {
                 TimelineView(.periodic(from: .now, by: 60)) { context in
                     VStack(alignment: .leading, spacing: 8) {
-                        ForEach(sortedAssignments, id: \.self) { assignment in
+                        ForEach(actionableAssignments, id: \.self) { assignment in
                             ChaoxingAssignmentOverviewRow(assignment: assignment, now: context.date)
                         }
                     }
