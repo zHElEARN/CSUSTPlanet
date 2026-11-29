@@ -113,7 +113,7 @@ struct AssignmentsWidgetContent<RefreshIntent: AppIntent>: View {
             Spacer()
 
             if summary.showsOverflowInHeader {
-                Text("还有 \(summary.remainingAssignments) 个未展示")
+                Text("另有\(summary.remainingAssignments)项")
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
