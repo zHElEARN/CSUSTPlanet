@@ -44,7 +44,7 @@ struct PhysicsExperimentLoginView: View {
                 } header: {
                     Text("登录信息")
                 } footer: {
-                    Text("需要在校园网内或者启用WebVPN模式才能登录物理实验教学管理平台，请确保您已连接到校园网。否则无法登录。")
+                    Text("请连接校园网后登录。若不在校园网内，请在「我的 → 网络设置」中开启 WebVPN 模式并重启应用后再重试。")
                 }
             }
             .formStyle(.grouped)
