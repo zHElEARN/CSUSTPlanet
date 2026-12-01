@@ -6,9 +6,21 @@
 //
 import SwiftUI
 
+#if os(iOS)
+import UIKit
+#endif
+
 struct FeedbackView: View {
     // 飞书问卷链接
-    private let surveyURL = URL(string: "https://my.feishu.cn/share/base/form/shrcnmYT0Hn0MEWoV11cnfi7zHg")!
+    private var surveyURL: URL {
+        #if os(macOS)
+        let platform = "macOS"
+        #else
+        let platform = UIDevice.current.userInterfaceIdiom == .pad ? "iPadOS" : "iOS"
+        #endif
+        return URL(string: "https://my.feishu.cn/share/base/form/shrcnmYT0Hn0MEWoV11cnfi7zHg")!
+            .appending(queryItems: [URLQueryItem(name: "prefill_客户端平台", value: platform)])
+    }
     // QQ 群链接
     private let qqGroupURL = URL(string: "mqqapi://card/show_pslcard?src_type=internal&version=1&uin=125010161&key=&card_type=group&source=external")!
     // 邮箱链接
