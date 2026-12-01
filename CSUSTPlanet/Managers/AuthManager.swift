@@ -137,20 +137,37 @@ final class AuthManager {
     }
 
     func ssoLogout() {
-        guard isSSOLoggedIn else { return }
-        Task {
-            isSSOLoggingOut = true
-            defer { isSSOLoggingOut = false }
+        guard isSSOLoggedIn, !isSSOLoggingOut else { return }
+        isSSOLoggingOut = true
 
-            try? await eduHelper.logout()
-            try? await moocHelper.logout()
-            try? await campusCardHelper.logout()
-            try? await ssoHelper.logout()
+        let deadline = ContinuousClock.now + .seconds(3)
+        let logoutTasks = [
+            Task { @MainActor in _ = try? await eduHelper.logout() },
+            Task { @MainActor in _ = try? await moocHelper.logout() },
+            Task { @MainActor in _ = try? await campusCardHelper.logout() },
+            Task { @MainActor in _ = try? await ssoHelper.logout() },
+        ]
+
+        let finishLogoutTask = Task {
+            try? await Task.sleep(until: deadline, clock: .continuous)
+            for task in logoutTasks {
+                task.cancel()
+            }
             CookieHelper.shared.clearCookies()
             saveCredentials(credentials: nil)
+            campusCardHelper.token = nil
+            KeychainUtil.campusCardToken = nil
             MMKVHelper.Track.userId = nil
             TrackHelper.shared.updateUserID(nil)
             ssoProfile = nil
+            isSSOLoggingOut = false
+        }
+
+        Task {
+            for task in logoutTasks {
+                await task.value
+            }
+            finishLogoutTask.cancel()
         }
     }
 
