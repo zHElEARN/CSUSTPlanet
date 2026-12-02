@@ -84,20 +84,22 @@ final class ActivityManager {
                 endDate: courseDates.endDate
             )
 
-            if let existingActivity = self.activity, existingActivity.activityState == .active {
+            if let existingActivity = self.activity,
+                existingActivity.activityState == .active || existingActivity.activityState == .stale
+            {
                 if existingActivity.attributes == attributes {
                     Logger.activityManager.info("实时活动状态正确。正在强制刷新 UI")
+                    let content = makeActivityContent(for: attributes, at: currentDate)
                     Task {
-                        let content = ActivityContent(state: CourseStatusWidgetAttributes.ContentState(now: .now), staleDate: nil)
                         await existingActivity.update(content)
                     }
                 } else {
                     Logger.activityManager.info("发现过期的活动。正在替换为新活动")
-                    try? startActivity(attributes)
+                    try? startActivity(attributes, at: currentDate)
                 }
             } else {
                 Logger.activityManager.info("未找到活跃活动。正在启动新活动")
-                try? startActivity(attributes)
+                try? startActivity(attributes, at: currentDate)
             }
         } else {
             Logger.activityManager.info("未找到相关课程。正在停止所有活跃活动")
@@ -105,10 +107,29 @@ final class ActivityManager {
         }
     }
 
-    private func startActivity(_ attributes: CourseStatusWidgetAttributes) throws {
+    private func makeActivityContent(
+        for attributes: CourseStatusWidgetAttributes,
+        at date: Date
+    ) -> ActivityContent<CourseStatusWidgetAttributes.ContentState> {
+        let staleDate: Date?
+        if date < attributes.startDate {
+            staleDate = attributes.startDate
+        } else if date < attributes.endDate {
+            staleDate = attributes.endDate
+        } else {
+            staleDate = nil
+        }
+
+        return ActivityContent(
+            state: CourseStatusWidgetAttributes.ContentState(now: date),
+            staleDate: staleDate
+        )
+    }
+
+    private func startActivity(_ attributes: CourseStatusWidgetAttributes, at date: Date) throws {
         stopActivity()
 
-        let content = ActivityContent(state: CourseStatusWidgetAttributes.ContentState(now: .now), staleDate: nil)
+        let content = makeActivityContent(for: attributes, at: date)
 
         do {
             let newActivity = try Activity.request(
