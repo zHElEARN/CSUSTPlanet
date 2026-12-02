@@ -8,12 +8,22 @@
 import SwiftUI
 
 struct CourseScheduleCalendarSettings: View {
+    private static let maxReminderLeadTime: ReminderLeadTime = .days(1)
+    private static let reminderPresets: [ReminderLeadTime] = [
+        .atTime,
+        .minutes(5),
+        .minutes(10),
+        .minutes(15),
+        .minutes(30),
+        .hours(1),
+    ]
+
     @Environment(\.dismiss) private var dismiss
 
     @State private var isFirstReminderEnabled: Bool = true
-    @State private var firstReminderOffset: CourseScheduleReminderOffset = .tenMinutes
+    @State private var firstReminderLeadTime: ReminderLeadTime = .minutes(10)
     @State private var isSecondReminderEnabled: Bool = false
-    @State private var secondReminderOffset: CourseScheduleReminderOffset = .atTime
+    @State private var secondReminderLeadTime: ReminderLeadTime = .atTime
     @State private var isChoosingAccount = false
     @State private var didExport = false
 
@@ -25,7 +35,7 @@ struct CourseScheduleCalendarSettings: View {
                 Section {
                     Toggle("开启提醒", isOn: $isFirstReminderEnabled.withAnimation())
                     if isFirstReminderEnabled {
-                        reminderPicker(title: "提醒时间", selection: $firstReminderOffset)
+                        reminderPicker(title: "提醒时间", selection: $firstReminderLeadTime)
                     }
                 } header: {
                     Text("提醒")
@@ -36,7 +46,7 @@ struct CourseScheduleCalendarSettings: View {
                 Section {
                     Toggle("开启额外提醒", isOn: $isSecondReminderEnabled.withAnimation())
                     if isSecondReminderEnabled {
-                        reminderPicker(title: "额外提醒时间", selection: $secondReminderOffset)
+                        reminderPicker(title: "额外提醒时间", selection: $secondReminderLeadTime)
                     }
                 } header: {
                     Text("额外提醒")
@@ -71,27 +81,28 @@ struct CourseScheduleCalendarSettings: View {
     }
 
     private var hasDuplicateReminders: Bool {
-        isFirstReminderEnabled && isSecondReminderEnabled && firstReminderOffset == secondReminderOffset
+        isFirstReminderEnabled && isSecondReminderEnabled && firstReminderLeadTime == secondReminderLeadTime
     }
 
     private var alarmRelativeOffsets: [TimeInterval] {
         var offsets: [TimeInterval] = []
         if isFirstReminderEnabled {
-            offsets.append(-firstReminderOffset.rawValue)
+            offsets.append(-firstReminderLeadTime.seconds)
         }
         if isSecondReminderEnabled {
-            offsets.append(-secondReminderOffset.rawValue)
+            offsets.append(-secondReminderLeadTime.seconds)
         }
         return offsets
     }
 
     @ViewBuilder
-    private func reminderPicker(title: String, selection: Binding<CourseScheduleReminderOffset>) -> some View {
-        Picker(title, selection: selection) {
-            ForEach(CourseScheduleReminderOffset.allCases) { offset in
-                Text(offset.title).tag(offset)
-            }
-        }
-        .pickerStyle(.menu)
+    private func reminderPicker(title: String, selection: Binding<ReminderLeadTime>) -> some View {
+        ReminderLeadTimePicker(
+            title,
+            selection: selection,
+            presets: Self.reminderPresets,
+            maxLeadTime: Self.maxReminderLeadTime,
+            zeroTitle: "事件发生时"
+        )
     }
 }

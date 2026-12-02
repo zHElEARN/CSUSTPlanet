@@ -1,3 +1,10 @@
+//
+//  ScheduleNotificationSettingsView.swift
+//  CSUSTPlanet
+//
+//  Created by Zhe_Learn on 2026/12/2.
+//
+
 import SwiftUI
 
 struct ScheduleNotificationSettingsView: View {
@@ -17,14 +24,15 @@ struct ScheduleNotificationSettingsView: View {
             ForEach(ScheduleEventKind.allCases, id: \.self) { kind in
                 Section {
                     let isEnabled = ruleBinding(for: kind, keyPath: \.isEnabled)
-                    Toggle(kind.presentationTitle, isOn: isEnabled)
+                    Toggle(kind.presentationTitle, isOn: isEnabled.withAnimation())
                     if isEnabled.wrappedValue {
-                        Picker("提醒时间", selection: ruleBinding(for: kind, keyPath: \.leadTime)) {
-                            ForEach(ScheduleNotificationLeadTime.allCases, id: \.self) { time in
-                                Text(time.title).tag(time)
-                            }
-                        }
-                        .pickerStyle(.menu)
+                        ReminderLeadTimePicker(
+                            "提醒时间",
+                            selection: ruleBinding(for: kind, keyPath: \.leadTime),
+                            presets: ScheduleNotificationRule.leadTimePresets,
+                            maxLeadTime: ScheduleNotificationRule.maxLeadTime,
+                            zeroTitle: "到点提醒"
+                        )
                     }
                 }
             }
