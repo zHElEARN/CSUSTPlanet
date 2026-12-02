@@ -1,3 +1,10 @@
+//
+//  ScheduleNotificationCoordinator.swift
+//  CSUSTPlanet
+//
+//  Created by Zhe_Learn on 2026/12/2.
+//
+
 import Combine
 import Foundation
 import OSLog
@@ -34,6 +41,10 @@ final class ScheduleNotificationCoordinator {
         requestSync()
     }
 
+    var hasCustomRules: Bool {
+        ScheduleEventKind.allCases.contains { rule(for: $0) != .defaults(for: $0) }
+    }
+
     func rule(for kind: ScheduleEventKind) -> ScheduleNotificationRule {
         rules[kind] ?? .defaults(for: kind)
     }
@@ -42,6 +53,15 @@ final class ScheduleNotificationCoordinator {
         guard rule != self.rule(for: kind) else { return }
         rules[kind] = rule
         MMKVHelper.ScheduleNotifications.rules = rules
+        if isEnabled {
+            requestSync()
+        }
+    }
+
+    func resetRules() {
+        guard hasCustomRules else { return }
+        rules = [:]
+        MMKVHelper.ScheduleNotifications.rules = [:]
         if isEnabled {
             requestSync()
         }

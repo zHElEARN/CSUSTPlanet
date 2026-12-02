@@ -14,6 +14,7 @@ struct ScheduleNotificationRule: Codable, Equatable {
         .minutes(5),
         .minutes(10),
         .minutes(15),
+        .minutes(20),
         .minutes(30),
         .hours(1),
         .hours(2),
@@ -29,7 +30,8 @@ struct ScheduleNotificationRule: Codable, Equatable {
     static func defaults(for kind: ScheduleEventKind) -> Self {
         let leadTime: ReminderLeadTime =
             switch kind {
-            case .course, .custom: .minutes(15)
+            case .course: .minutes(20)
+            case .custom: .minutes(15)
             case .physicsExperiment: .minutes(30)
             case .exam, .assignment, .chaoxingAssignment: .hours(1)
             case .electricity: .days(1)

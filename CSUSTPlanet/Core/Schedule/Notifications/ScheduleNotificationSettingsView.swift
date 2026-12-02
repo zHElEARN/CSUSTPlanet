@@ -12,6 +12,7 @@ struct ScheduleNotificationSettingsView: View {
 
     @State private var isUpdatingEnablement = false
     @State private var isPermissionDeniedAlertPresented = false
+    @State private var isResetAlertPresented = false
     @State private var errorToast: ToastState = .errorTitle
 
     var body: some View {
@@ -36,6 +37,13 @@ struct ScheduleNotificationSettingsView: View {
                     }
                 }
             }
+
+            Section {
+                Button("恢复默认", role: .destructive) {
+                    isResetAlertPresented = true
+                }
+                .disabled(!coordinator.hasCustomRules)
+            }
         }
         .formStyle(.grouped)
         .navigationTitle("日程通知")
@@ -48,6 +56,16 @@ struct ScheduleNotificationSettingsView: View {
             }
         } message: {
             Text("请在系统设置开启通知权限，然后回到 App 开启日程通知。")
+        }
+        .alert("恢复默认", isPresented: $isResetAlertPresented) {
+            Button("取消", role: .cancel) {}
+            Button("恢复", role: .destructive) {
+                withAnimation {
+                    coordinator.resetRules()
+                }
+            }
+        } message: {
+            Text("将各类日程的通知开关与提醒时间恢复为默认设置。")
         }
     }
 
