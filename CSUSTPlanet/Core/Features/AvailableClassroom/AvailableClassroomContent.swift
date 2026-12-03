@@ -11,8 +11,8 @@ import SwiftUI
 struct AvailableClassroomContent: View {
     let schedule: ClassroomScheduleSnapshot?
     let semesterStartDate: Date?
+    let cachedAt: Date?
     let isLoading: Bool
-    let updatedAt: Date?
     let onQuery: (Campus) async -> Void
 
     @State private var selectedWeek: Int
@@ -27,14 +27,14 @@ struct AvailableClassroomContent: View {
     init(
         schedule: ClassroomScheduleSnapshot?,
         semesterStartDate: Date?,
+        cachedAt: Date?,
         isLoading: Bool,
-        updatedAt: Date?,
         onQuery: @escaping (Campus) async -> Void
     ) {
         self.schedule = schedule
         self.semesterStartDate = semesterStartDate
+        self.cachedAt = cachedAt
         self.isLoading = isLoading
-        self.updatedAt = updatedAt
         self.onQuery = onQuery
 
         var week = 1
@@ -112,7 +112,7 @@ struct AvailableClassroomContent: View {
                 }
             } else {
                 ScrollView {
-                    results(rooms, visibleRooms: visibleRooms)
+                    results(visibleRooms)
                         .padding(20)
                         .frame(maxWidth: 860)
                         .frame(maxWidth: .infinity, alignment: .top)
@@ -256,14 +256,19 @@ struct AvailableClassroomContent: View {
         .contentShape(Rectangle())
     }
 
-    private func results(_ rooms: [ClassroomAvailability], visibleRooms: [ClassroomAvailability]) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
+    private func results(_ visibleRooms: [ClassroomAvailability]) -> some View {
+        let legend =
+            "当天节次：绿色为空闲，红色为有课，蓝色描边为查询范围。"
+            + (cachedAt.map {
+                "\n课表更新于 \(CourseSchedulePresentation.dateFormatter.string(from: $0))，数据只对应更新时的学期；学期变化后请重新加载，实际开放情况以现场为准。"
+            } ?? "")
+        return VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 12) {
                 scopePicker
                 Text("\(visibleRooms.count) 间\(showsOccupied ? "教室" : "空闲教室")")
                     .font(.headline)
                     .fixedSize(horizontal: false, vertical: true)
-                Text("当天节次：绿色为空闲，红色为有课，蓝色描边为查询范围。")
+                Text(legend)
                     .font(.caption).foregroundStyle(.secondary)
             }
             LazyVGrid(
@@ -279,14 +284,6 @@ struct AvailableClassroomContent: View {
                     .buttonStyle(.plain)
                 }
             }
-            VStack(alignment: .leading, spacing: 4) {
-                Text("本校区共 \(rooms.count) 间教室")
-                if let updatedAt {
-                    Text("课表更新于 \(updatedAt.formatted(date: .abbreviated, time: .shortened))")
-                }
-                Text("空闲情况依据本学期课表计算，实际开放情况以现场为准。")
-            }
-            .font(.caption).foregroundStyle(.secondary)
         }
     }
 
