@@ -10,13 +10,13 @@ import SwiftUI
 
 struct CourseScheduleContent: View {
     private struct QuickAddRequest: Identifiable {
-        let slot: CourseScheduleEmptySlot
+        let id = UUID()
         let scheduleID: String
+        let dayOfWeek: DayOfWeek
+        let startSection: Int
+        let endSection: Int
+        let week: Int
         let weekCount: Int
-
-        var id: String {
-            "\(scheduleID)-\(slot.id)"
-        }
     }
 
     @State private var isSemestersSheetPresented: Bool = false
@@ -207,6 +207,23 @@ struct CourseScheduleContent: View {
                     }
                     .disabled(isCourseScheduleLoading)
                 }
+            } else if let customScheduleID, weeklyCourses != nil {
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        selectedEmptySlot = nil
+                        let defaultEnd = min(2, max(ScheduleUtils.sectionTimeStrings.count, 1))
+                        quickAddRequest = QuickAddRequest(
+                            scheduleID: customScheduleID,
+                            dayOfWeek: .monday,
+                            startSection: 1,
+                            endSection: defaultEnd,
+                            week: currentWeek,
+                            weekCount: weekCount
+                        )
+                    } label: {
+                        Label("添加课程", systemImage: "plus")
+                    }
+                }
             }
         }
         .onAppear {
@@ -238,10 +255,10 @@ struct CourseScheduleContent: View {
         .sheet(item: $quickAddRequest) { request in
             CourseScheduleQuickAddSheet(
                 scheduleID: request.scheduleID,
-                initialDayOfWeek: request.slot.dayOfWeek,
-                initialStartSection: request.slot.section,
-                initialEndSection: request.slot.section,
-                initialWeek: request.slot.week,
+                initialDayOfWeek: request.dayOfWeek,
+                initialStartSection: request.startSection,
+                initialEndSection: request.endSection,
+                initialWeek: request.week,
                 weekCount: request.weekCount
             )
         }
@@ -259,8 +276,11 @@ struct CourseScheduleContent: View {
         selectedEmptySlot = nil
         if isCustomSchedule, let customScheduleID {
             quickAddRequest = QuickAddRequest(
-                slot: slot,
                 scheduleID: customScheduleID,
+                dayOfWeek: slot.dayOfWeek,
+                startSection: slot.section,
+                endSection: slot.section,
+                week: slot.week,
                 weekCount: weekCount
             )
         } else {
