@@ -17,6 +17,7 @@ struct CourseScheduleOverlay: View {
 
     @Binding var isCourseDetailInspectorPresented: Bool
     @Binding var selectedCourseInfo: CourseOccurrence?
+    @Binding var selectedEmptySlot: CourseScheduleEmptySlot?
 
     var body: some View {
         GeometryReader { geometry in
@@ -98,6 +99,7 @@ struct CourseScheduleOverlay: View {
     }
 
     private func presentCourseDetail(_ courseInfo: CourseOccurrence) {
+        selectedEmptySlot = nil
         selectedCourseInfo = courseInfo
         isCourseDetailInspectorPresented = true
     }

@@ -13,6 +13,7 @@ struct CourseScheduleDetailView: View {
     let session: EduHelper.ScheduleSession
 
     let isToolbarPresented: Bool
+    var onEdit: (() -> Void)? = nil
 
     @Environment(\.dismiss) private var dismiss
 
@@ -80,6 +81,17 @@ struct CourseScheduleDetailView: View {
                     }
                 }
             }
+
+            if !isToolbarPresented, let onEdit {
+                Section {
+                    Button {
+                        onEdit()
+                    } label: {
+                        Label("编辑课程", systemImage: "pencil")
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+            }
         }
         .formStyle(.grouped)
         .apply { view in
@@ -91,6 +103,13 @@ struct CourseScheduleDetailView: View {
                         ToolbarItem(placement: .cancellationAction) {
                             Button("关闭") {
                                 dismiss()
+                            }
+                        }
+                        if let onEdit {
+                            ToolbarItem(placement: .primaryAction) {
+                                Button("编辑") {
+                                    onEdit()
+                                }
                             }
                         }
                     }

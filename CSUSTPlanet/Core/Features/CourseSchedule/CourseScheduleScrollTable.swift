@@ -17,6 +17,8 @@ struct CourseScheduleScrollTable: View {
     let weekCount: Int
     @Binding var isCourseDetailInspectorPresented: Bool
     @Binding var selectedCourseInfo: CourseOccurrence?
+    @Binding var selectedEmptySlot: CourseScheduleEmptySlot?
+    let onConfirmEmptySlot: (CourseScheduleEmptySlot) -> Void
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
@@ -28,7 +30,9 @@ struct CourseScheduleScrollTable: View {
                         weeklyCourses: weeklyCourses,
                         courseColors: courseColors,
                         isCourseDetailInspectorPresented: $isCourseDetailInspectorPresented,
-                        selectedCourseInfo: $selectedCourseInfo
+                        selectedCourseInfo: $selectedCourseInfo,
+                        selectedEmptySlot: $selectedEmptySlot,
+                        onConfirmEmptySlot: onConfirmEmptySlot
                     )
                     .containerRelativeFrame(.horizontal)
                 }

@@ -9,11 +9,23 @@ import CSUSTKit
 import SwiftUI
 
 struct CourseScheduleContent: View {
+    private struct QuickAddRequest: Identifiable {
+        let slot: CourseScheduleEmptySlot
+        let scheduleID: String
+        let weekCount: Int
+
+        var id: String {
+            "\(scheduleID)-\(slot.id)"
+        }
+    }
+
     @State private var isSemestersSheetPresented: Bool = false
     @State private var isCalendarSettingsSheetPresented = false
     // 仅控制宽屏课程详情 inspector
     @State private var isCourseDetailInspectorPresented = false
     @State private var selectedCourseInfo: CourseOccurrence?
+    @State private var selectedEmptySlot: CourseScheduleEmptySlot?
+    @State private var quickAddRequest: QuickAddRequest?
 
     let weeklyCourses: [Int: [CourseOccurrence]]?
     let courseColors: [String: Color]
@@ -22,6 +34,7 @@ struct CourseScheduleContent: View {
 
     let selectedSemester: String?
     let isCustomSchedule: Bool
+    let customScheduleID: String?
     let scheduleName: String?
 
     let isCourseScheduleLoading: Bool
@@ -31,16 +44,17 @@ struct CourseScheduleContent: View {
     let weekCount: Int
 
     @Binding var errorToast: ToastState
+    @Binding var warningToast: ToastState
     @Binding var successToast: ToastState
 
     var onRefreshCourses: () async -> Void
     var onSelectSemester: (String?) async -> Void
     var onAddCalendar: (String, [TimeInterval]) async throws -> Void
+    var onEditCourse: (CourseOccurrence) -> Void
 
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
-        let isWideSize = (sizeClass == .regular)
         let layoutConfig = CourseScheduleLayoutConfig(
             isWideSize: isWideSize,
             colSpacing: isWideSize ? 4 : 2,
@@ -92,7 +106,9 @@ struct CourseScheduleContent: View {
                         currentWeek: $currentWeek,
                         weekCount: weekCount,
                         isCourseDetailInspectorPresented: $isCourseDetailInspectorPresented,
-                        selectedCourseInfo: $selectedCourseInfo
+                        selectedCourseInfo: $selectedCourseInfo,
+                        selectedEmptySlot: $selectedEmptySlot,
+                        onConfirmEmptySlot: handleConfirmEmptySlot
                     )
 
                     #if os(macOS)
@@ -132,6 +148,7 @@ struct CourseScheduleContent: View {
                                 course: selectedCourseInfo.course,
                                 session: selectedCourseInfo.session,
                                 isToolbarPresented: true,
+                                onEdit: editAction(for: selectedCourseInfo)
                             )
                         }
                     }
@@ -197,8 +214,37 @@ struct CourseScheduleContent: View {
                 isCourseDetailInspectorPresented = true
             }
         }
+        .onChange(of: currentWeek) { _, newWeek in
+            if selectedEmptySlot?.week != newWeek {
+                selectedEmptySlot = nil
+            }
+        }
+        .onChange(of: customScheduleID) { _, _ in
+            selectedEmptySlot = nil
+            selectedCourseInfo = nil
+        }
+        .onChange(of: weeklyCourses) { _, newWeeklyCourses in
+            selectedEmptySlot = nil
+            if let current = selectedCourseInfo {
+                let allOccurrences = newWeeklyCourses?.values.flatMap { $0 } ?? []
+                if !allOccurrences.contains(current) {
+                    selectedCourseInfo = nil
+                }
+            }
+        }
         .errorToast($errorToast)
+        .warningToast($warningToast)
         .successToast($successToast)
+        .sheet(item: $quickAddRequest) { request in
+            CourseScheduleQuickAddSheet(
+                scheduleID: request.scheduleID,
+                initialDayOfWeek: request.slot.dayOfWeek,
+                initialStartSection: request.slot.section,
+                initialEndSection: request.slot.section,
+                initialWeek: request.slot.week,
+                weekCount: request.weekCount
+            )
+        }
         .sheet(isPresented: $isCalendarSettingsSheetPresented) {
             CourseScheduleCalendarSettings(onAdd: onAddCalendar)
                 .presentationDetents([.medium, .large])
@@ -207,6 +253,33 @@ struct CourseScheduleContent: View {
             CourseScheduleSemesterSelect(onComplete: onSelectSemester)
                 .presentationDetents([.medium, .large])
         }
+    }
+
+    private func handleConfirmEmptySlot(_ slot: CourseScheduleEmptySlot) {
+        selectedEmptySlot = nil
+        if isCustomSchedule, let customScheduleID {
+            quickAddRequest = QuickAddRequest(
+                slot: slot,
+                scheduleID: customScheduleID,
+                weekCount: weekCount
+            )
+        } else {
+            warningToast.show(message: "当前为默认课表，请先在课表设置中创建并启用自定义课表")
+        }
+    }
+
+    private func editAction(for occurrence: CourseOccurrence) -> (() -> Void)? {
+        guard isCustomSchedule, customScheduleID != nil else { return nil }
+        return {
+            if !isWideSize {
+                selectedCourseInfo = nil
+            }
+            onEditCourse(occurrence)
+        }
+    }
+
+    private var isWideSize: Bool {
+        sizeClass == .regular
     }
 
     private var courseDetailSheetPresented: Binding<Bool> {
@@ -223,6 +296,7 @@ struct CourseScheduleContent: View {
                 course: courseInfo.course,
                 session: courseInfo.session,
                 isToolbarPresented: false,
+                onEdit: editAction(for: courseInfo)
             )
         } else {
             ContentUnavailableView("请选择课程查看详情", systemImage: "doc.text.magnifyingglass")

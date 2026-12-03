@@ -11,6 +11,15 @@ import Foundation
 import SwiftUI
 
 struct CourseScheduleView: View {
+    private struct ScheduleIdentity: Equatable {
+        let isCustomSchedule: Bool
+        let scheduleID: String?
+        let semesterStartDate: Date
+        let semester: String?
+    }
+
+    @Environment(Router.self) private var router
+
     @State private var courses: [EduHelper.Course]? = nil
     @State private var weeklyCourses: [Int: [CourseOccurrence]]? = nil
     @State private var courseColors: [String: Color] = [:]
@@ -26,9 +35,13 @@ struct CourseScheduleView: View {
     @State private var weekCount: Int = ScheduleUtils.defaultWeekCount
 
     @State private var isCustomSchedule: Bool = false
+    @State private var customScheduleID: String? = nil
+    @State private var customCourseIDs: [String] = []
     @State private var scheduleName: String?
+    @State private var lastAppliedScheduleKey: ScheduleIdentity? = nil
 
     @State private var errorToast: ToastState = .errorTitle
+    @State private var warningToast: ToastState = .warningTitle
     @State private var successToast: ToastState = .successTitle
 
     @State private var isInitial: Bool = true
@@ -41,12 +54,14 @@ struct CourseScheduleView: View {
             remarks: remarks,
             selectedSemester: selectedSemester,
             isCustomSchedule: isCustomSchedule,
+            customScheduleID: customScheduleID,
             scheduleName: scheduleName,
             isCourseScheduleLoading: isCourseScheduleLoading,
             currentWeek: $currentWeek,
             realCurrentWeek: realCurrentWeek,
             weekCount: weekCount,
             errorToast: $errorToast,
+            warningToast: $warningToast,
             successToast: $successToast,
             onRefreshCourses: {
                 await loadCourses(selectedSemester: selectedSemester)
@@ -54,7 +69,8 @@ struct CourseScheduleView: View {
             onSelectSemester: { selectedSemester in
                 await loadCourses(selectedSemester: selectedSemester)
             },
-            onAddCalendar: addToCalendar
+            onAddCalendar: addToCalendar,
+            onEditCourse: editCustomCourse
         )
         .hideTabBarOnCompact()
         .onReceive(MMKVHelper.CourseSchedule.$activeCourseSchedule.dropFirst().receive(on: RunLoop.main)) { cached in
@@ -65,6 +81,11 @@ struct CourseScheduleView: View {
                 return
             }
             isInitial = false
+            if MMKVHelper.CourseSchedule.currentScheduleID != nil,
+                MMKVHelper.CourseSchedule.activeCourseSchedule?.value.customCourseIDs == nil
+            {
+                CustomCourseScheduleHelper.syncActiveCourseSchedule()
+            }
             applyActiveSchedule(MMKVHelper.CourseSchedule.activeCourseSchedule?.value)
             if MMKVHelper.CourseSchedule.currentScheduleID == nil {
                 await loadCourses(selectedSemester: selectedSemester)
@@ -109,6 +130,8 @@ struct CourseScheduleView: View {
     private func applyActiveSchedule(_ schedule: ActiveCourseSchedule?) {
         isCustomSchedule = schedule?.isCustomSchedule ?? false
         scheduleName = schedule?.scheduleName
+        customScheduleID = isCustomSchedule ? (schedule?.scheduleID ?? MMKVHelper.CourseSchedule.currentScheduleID) : nil
+        customCourseIDs = schedule?.customCourseIDs ?? []
 
         guard let data = schedule?.data else {
             courses = nil
@@ -118,8 +141,18 @@ struct CourseScheduleView: View {
             weekCount = ScheduleUtils.defaultWeekCount
             courseColors = [:]
             remarks = []
+            lastAppliedScheduleKey = nil
             return
         }
+
+        let identity = ScheduleIdentity(
+            isCustomSchedule: isCustomSchedule,
+            scheduleID: customScheduleID,
+            semesterStartDate: data.semesterStartDate,
+            semester: data.semester
+        )
+        let isSameSchedule = (lastAppliedScheduleKey == identity)
+        lastAppliedScheduleKey = identity
 
         courses = data.courses
         weeklyCourses = ScheduleUtils.weeklyCourses(data.courses)
@@ -133,13 +166,30 @@ struct CourseScheduleView: View {
         courseColors = ColorUtil.getCourseColors(data.courses)
         remarks = data.remarks
 
-        if let week = realCurrentWeek {
+        if isSameSchedule {
+            currentWeek = min(max(currentWeek, 1), weekCount)
+        } else if let week = realCurrentWeek {
             withAnimation {
                 currentWeek = week
             }
-        } else if currentWeek > weekCount {
+        } else {
             // 切换到周数更少的课表时，钳制当前周数避免越界
-            currentWeek = weekCount
+            currentWeek = min(max(currentWeek, 1), weekCount)
+        }
+    }
+
+    private func editCustomCourse(_ occurrence: CourseOccurrence) {
+        guard isCustomSchedule, let scheduleID = customScheduleID else { return }
+        let matchingIndices = courses?.indices.filter { courses?[$0] == occurrence.course } ?? []
+        if matchingIndices.count == 1,
+            let index = matchingIndices.first,
+            customCourseIDs.indices.contains(index)
+        {
+            let params = CustomCourseDetailParams(courseID: customCourseIDs[index])
+            router.push(AppRoutes.customCourseDetail.entry(params))
+        } else {
+            let params = CustomScheduleEditParams(scheduleID: scheduleID)
+            router.push(AppRoutes.courseScheduleEdit.entry(params))
         }
     }
 

@@ -57,6 +57,10 @@ final class Router {
         selectedTab = tab
     }
 
+    func push(_ entry: RouteEntry) {
+        self[pathFor: selectedTab].append(entry)
+    }
+
     func handleSizeClassChange(toCompact: Bool) {
         guard isCompact != toCompact else { return }
         isCompact = toCompact

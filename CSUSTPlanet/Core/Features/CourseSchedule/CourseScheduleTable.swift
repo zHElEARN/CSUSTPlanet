@@ -8,6 +8,16 @@
 import CSUSTKit
 import SwiftUI
 
+struct CourseScheduleEmptySlot: Equatable, Identifiable {
+    let week: Int
+    let dayOfWeek: DayOfWeek
+    let section: Int
+
+    var id: String {
+        "\(week)-\(dayOfWeek.rawValue)-\(section)"
+    }
+}
+
 struct CourseScheduleTable: View {
     let semesterStartDate: Date
     let targetWeek: Int
@@ -16,6 +26,8 @@ struct CourseScheduleTable: View {
 
     @Binding var isCourseDetailInspectorPresented: Bool
     @Binding var selectedCourseInfo: CourseOccurrence?
+    @Binding var selectedEmptySlot: CourseScheduleEmptySlot?
+    let onConfirmEmptySlot: (CourseScheduleEmptySlot) -> Void
 
     @Environment(\.courseScheduleLayoutConfig) private var layoutConfig
 
@@ -30,6 +42,7 @@ struct CourseScheduleTable: View {
                     courseColors: courseColors,
                     isCourseDetailInspectorPresented: $isCourseDetailInspectorPresented,
                     selectedCourseInfo: $selectedCourseInfo,
+                    selectedEmptySlot: $selectedEmptySlot,
                 )
             }
         }
@@ -61,13 +74,38 @@ struct CourseScheduleTable: View {
             }
 
             VStack(spacing: layoutConfig.rowSpacing) {
-                ForEach(ScheduleUtils.sectionTimeStrings.indices, id: \.self) { _ in
+                ForEach(1...ScheduleUtils.sectionTimeStrings.count, id: \.self) { section in
                     HStack(spacing: layoutConfig.colSpacing) {
-                        ForEach(1...7, id: \.self) { _ in
-                            Rectangle()
-                                .fill(Color.primary.opacity(0.04))
+                        ForEach(DayOfWeek.allCases, id: \.self) { day in
+                            let slot = CourseScheduleEmptySlot(week: targetWeek, dayOfWeek: day, section: section)
+                            let isSelected = selectedEmptySlot == slot
+                            let cornerRadius: CGFloat = layoutConfig.isWideSize ? 8 : 4
+
+                            Button {
+                                if isSelected {
+                                    onConfirmEmptySlot(slot)
+                                } else {
+                                    selectedEmptySlot = slot
+                                }
+                            } label: {
+                                ZStack {
+                                    RoundedRectangle(cornerRadius: cornerRadius)
+                                        .fill(isSelected ? Color.accentColor.opacity(0.18) : Color.primary.opacity(0.04))
+
+                                    if isSelected {
+                                        RoundedRectangle(cornerRadius: cornerRadius)
+                                            .strokeBorder(Color.accentColor, lineWidth: 1.5)
+
+                                        Image(systemName: "plus")
+                                            .font(.system(size: layoutConfig.isWideSize ? 20 : 16, weight: .semibold))
+                                            .foregroundStyle(Color.accentColor)
+                                    }
+                                }
+                                .frame(maxWidth: .infinity)
                                 .frame(height: layoutConfig.sectionHeight)
-                                .cornerRadius(layoutConfig.isWideSize ? 8 : 4)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
                         }
                     }
                 }

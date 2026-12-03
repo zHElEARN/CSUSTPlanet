@@ -45,4 +45,8 @@ struct ActiveCourseSchedule: Codable, Equatable {
     var isCustomSchedule: Bool = false
     /// 课表名称：自定义课表为课表名，默认课表为学期名
     var scheduleName: String?
+    /// 当前自定义课表 ID（默认课表为 nil）
+    var scheduleID: String?
+    /// 自定义课表下与 data.courses 按顺序一一对应的课程 ID
+    var customCourseIDs: [String]?
 }

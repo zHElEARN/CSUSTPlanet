@@ -23,6 +23,14 @@ enum CustomCourseScheduleError: LocalizedError {
     case invalidCourseName
     /// 开始节次不能大于结束节次
     case invalidSectionRange
+    /// 未选择周次
+    case emptyWeeks
+    /// 课表不存在
+    case scheduleNotFound
+    /// 课程已存在
+    case duplicateCourse
+    /// 时间安排已存在
+    case duplicateSession
 
     var errorDescription: String? {
         switch self {
@@ -38,6 +46,14 @@ enum CustomCourseScheduleError: LocalizedError {
             return "课程名称不能为空"
         case .invalidSectionRange:
             return "开始节次不能大于结束节次"
+        case .emptyWeeks:
+            return "请至少选择一个周次"
+        case .scheduleNotFound:
+            return "课表不存在"
+        case .duplicateCourse:
+            return "已存在相同课程"
+        case .duplicateSession:
+            return "该时间安排已存在"
         }
     }
 }
@@ -164,6 +180,18 @@ enum CustomCourseScheduleHelper {
             guard var course = try CustomCourseGRDB.fetchOne(db, key: courseID) else {
                 return
             }
+            guard
+                try findMatchingCourses(
+                    in: db,
+                    scheduleId: course.scheduleId,
+                    courseName: trimmedName,
+                    teacher: trimmedTeacher,
+                    groupName: trimmedGroupName,
+                    excludingCourseID: courseID
+                ).isEmpty
+            else {
+                throw CustomCourseScheduleError.duplicateCourse
+            }
             course.courseName = trimmedName
             course.teacher = trimmedTeacher
             course.groupName = trimmedGroupName
@@ -197,8 +225,100 @@ enum CustomCourseScheduleHelper {
             groupName: trimmedGroupName
         )
         try DatabaseManager.shared.poolThrows.write { db in
+            guard
+                try findMatchingCourses(
+                    in: db,
+                    scheduleId: scheduleId,
+                    courseName: trimmedName,
+                    teacher: trimmedTeacher,
+                    groupName: trimmedGroupName
+                ).isEmpty
+            else {
+                throw CustomCourseScheduleError.duplicateCourse
+            }
             var course = course
             try course.insert(db)
+        }
+        syncActiveCourseSchedule()
+    }
+
+    /// 新增课程并同时添加一个时间安排（单事务原子写入；若同基础信息课程已存在则合并追加时间安排）
+    static func insertCourseWithSession(
+        scheduleId: String,
+        name: String,
+        teacher: String?,
+        groupName: String?,
+        dayOfWeek: Int,
+        startSection: Int,
+        endSection: Int,
+        classroom: String?,
+        weeks: [Int]
+    ) throws {
+        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedName.isEmpty else {
+            throw CustomCourseScheduleError.invalidCourseName
+        }
+        guard startSection <= endSection else {
+            throw CustomCourseScheduleError.invalidSectionRange
+        }
+        let normalizedWeeks = Array(Set(weeks)).sorted()
+        guard !normalizedWeeks.isEmpty else {
+            throw CustomCourseScheduleError.emptyWeeks
+        }
+
+        let trimmedTeacher = teacher?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
+        let trimmedGroupName = groupName?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
+        let trimmedClassroom = classroom?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
+
+        try DatabaseManager.shared.poolThrows.write { db in
+            guard try CustomCourseScheduleGRDB.exists(db, key: scheduleId) else {
+                throw CustomCourseScheduleError.scheduleNotFound
+            }
+
+            let targetCourseID: String
+            let matchingCourses = try findMatchingCourses(
+                in: db,
+                scheduleId: scheduleId,
+                courseName: trimmedName,
+                teacher: trimmedTeacher,
+                groupName: trimmedGroupName
+            )
+            if let existingCourse = matchingCourses.first {
+                if try hasMatchingSession(
+                    in: db,
+                    courseIds: matchingCourses.map(\.id),
+                    dayOfWeek: dayOfWeek,
+                    startSection: startSection,
+                    endSection: endSection,
+                    classroom: trimmedClassroom,
+                    normalizedWeeks: normalizedWeeks
+                ) {
+                    throw CustomCourseScheduleError.duplicateSession
+                }
+                targetCourseID = existingCourse.id
+            } else {
+                let newCourseID = UUID().uuidString
+                var course = CustomCourseGRDB(
+                    id: newCourseID,
+                    scheduleId: scheduleId,
+                    courseName: trimmedName,
+                    teacher: trimmedTeacher,
+                    groupName: trimmedGroupName
+                )
+                try course.insert(db)
+                targetCourseID = newCourseID
+            }
+
+            var session = CustomSessionGRDB(
+                id: UUID().uuidString,
+                courseId: targetCourseID,
+                dayOfWeek: dayOfWeek,
+                startSection: startSection,
+                endSection: endSection,
+                classroom: trimmedClassroom,
+                weeks: JSONIntArray(normalizedWeeks)
+            )
+            try session.insert(db)
         }
         syncActiveCourseSchedule()
     }
@@ -294,7 +414,7 @@ enum CustomCourseScheduleHelper {
             )
         }
         guard let pool = DatabaseManager.shared.pool else {
-            return ActiveCourseSchedule(data: nil, isCustomSchedule: true, scheduleName: nil)
+            return ActiveCourseSchedule(data: nil, isCustomSchedule: true, scheduleName: nil, scheduleID: scheduleID)
         }
 
         do {
@@ -315,7 +435,7 @@ enum CustomCourseScheduleHelper {
                 return (schedule, courses, sessions)
             }
             guard let schedule else {
-                return ActiveCourseSchedule(data: nil, isCustomSchedule: true, scheduleName: nil)
+                return ActiveCourseSchedule(data: nil, isCustomSchedule: true, scheduleName: nil, scheduleID: scheduleID)
             }
 
             let sessionsByCourseID = Dictionary(grouping: sessions, by: \.courseId)
@@ -349,14 +469,58 @@ enum CustomCourseScheduleHelper {
                     weekCount: schedule.weekCount
                 ),
                 isCustomSchedule: true,
-                scheduleName: schedule.name
+                scheduleName: schedule.name,
+                scheduleID: schedule.id,
+                customCourseIDs: courses.map(\.id)
             )
         } catch {
-            return ActiveCourseSchedule(data: nil, isCustomSchedule: true, scheduleName: nil)
+            return ActiveCourseSchedule(data: nil, isCustomSchedule: true, scheduleName: nil, scheduleID: scheduleID)
         }
     }
 
     // MARK: - Private
+
+    private static func findMatchingCourses(
+        in db: Database,
+        scheduleId: String,
+        courseName: String,
+        teacher: String?,
+        groupName: String?,
+        excludingCourseID: String? = nil
+    ) throws -> [CustomCourseGRDB] {
+        let candidates =
+            try CustomCourseGRDB
+            .filter(CustomCourseGRDB.Columns.scheduleId == scheduleId)
+            .filter(CustomCourseGRDB.Columns.courseName == courseName)
+            .fetchAll(db)
+        return candidates.filter { candidate in
+            candidate.id != excludingCourseID
+                && candidate.teacher?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty == teacher
+                && candidate.groupName?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty == groupName
+        }
+    }
+
+    private static func hasMatchingSession(
+        in db: Database,
+        courseIds: [String],
+        dayOfWeek: Int,
+        startSection: Int,
+        endSection: Int,
+        classroom: String?,
+        normalizedWeeks: [Int]
+    ) throws -> Bool {
+        let existingSessions =
+            try CustomSessionGRDB
+            .filter(courseIds.contains(CustomSessionGRDB.Columns.courseId))
+            .filter(CustomSessionGRDB.Columns.dayOfWeek == dayOfWeek)
+            .filter(CustomSessionGRDB.Columns.startSection == startSection)
+            .filter(CustomSessionGRDB.Columns.endSection == endSection)
+            .fetchAll(db)
+        return existingSessions.contains { session in
+            session.classroom?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty == classroom
+                && Array(Set(session.weeks.values)).sorted() == normalizedWeeks
+        }
+    }
 
     private static func insertSchedule(_ schedule: CustomCourseScheduleGRDB, courses: [CustomCourseGRDB], sessions: [CustomSessionGRDB]) throws {
         try DatabaseManager.shared.poolThrows.write { db in
