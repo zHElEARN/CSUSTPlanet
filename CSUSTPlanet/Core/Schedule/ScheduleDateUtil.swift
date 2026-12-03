@@ -22,7 +22,7 @@ enum ScheduleDateUtil {
     static let dayNumberFormatter = makeDateFormatter(format: "d")
     static let weekdayFormatter = makeDateFormatter(format: "EEE")
     static let dateWithWeekdayFormatter = makeDateFormatter(format: "M月d日 EEEE")
-    static let detailDateFormatter = makeDateFormatter(format: "yyyy年M月d日 EEEE")
+    static let detailDateTimeFormatter = makeDateFormatter(format: "yyyy年M月d日 EEEE HH:mm")
 
     static func startOfDay(for date: Date) -> Date {
         calendar.startOfDay(for: date)

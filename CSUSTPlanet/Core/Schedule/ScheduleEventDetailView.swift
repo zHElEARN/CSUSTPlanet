@@ -48,12 +48,12 @@ struct ScheduleEventDetailView: View {
             Section("时间") {
                 switch event.timing {
                 case .interval(let start, let end):
-                    LabeledContent("开始", value: formattedDate(start))
-                    LabeledContent("结束", value: formattedDate(end))
+                    LabeledContent("开始", value: ScheduleDateUtil.detailDateTimeFormatter.string(from: start))
+                    LabeledContent("结束", value: ScheduleDateUtil.detailDateTimeFormatter.string(from: end))
                 case .point(let at):
                     LabeledContent(
                         "截止",
-                        value: ScheduleDateUtil.detailDateFormatter.string(from: at)
+                        value: ScheduleDateUtil.detailDateTimeFormatter.string(from: at)
                     )
                 }
             }
@@ -107,12 +107,6 @@ struct ScheduleEventDetailView: View {
             Text("确定要删除「\(event.content.title)」吗？")
         }
         .errorToast($errorToast)
-    }
-
-    private func formattedDate(_ date: Date) -> String {
-        let day = ScheduleDateUtil.detailDateFormatter.string(from: date)
-        guard event.kind == .custom else { return day }
-        return day + " " + ScheduleDateUtil.timeFormatter.string(from: date)
     }
 
     private func editCustomEvent(id: String) {
