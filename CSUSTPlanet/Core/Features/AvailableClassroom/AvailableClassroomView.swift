@@ -14,15 +14,19 @@ struct AvailableClassroomView: View {
     @State private var updatedAt: Date?
     @State private var errorToast: ToastState = .errorTitle
 
+    private let semesterStartDate: Date?
+
     init() {
         if let sessions = MMKVHelper.AvailableClassroom.cache {
             _schedule = State(initialValue: ClassroomScheduleSnapshot(sessions: sessions))
         }
+        semesterStartDate = MMKVHelper.CourseSchedule.activeCourseSchedule?.value.data?.semesterStartDate
     }
 
     var body: some View {
         AvailableClassroomContent(
             schedule: schedule,
+            semesterStartDate: semesterStartDate,
             isLoading: isLoading,
             updatedAt: updatedAt,
             onQuery: queryClassrooms

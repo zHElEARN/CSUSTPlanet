@@ -10,18 +10,65 @@ import SwiftUI
 
 struct AvailableClassroomContent: View {
     let schedule: ClassroomScheduleSnapshot?
+    let semesterStartDate: Date?
     let isLoading: Bool
     let updatedAt: Date?
     let onQuery: (Campus) async -> Void
 
-    @State private var selectedWeek = 1
-    @State private var selectedDay = ScheduleUtils.dayOfWeek(of: .now)
-    @State private var startSection = 1
-    @State private var endSection = 2
+    @State private var selectedWeek: Int
+    @State private var selectedDay: DayOfWeek
+    @State private var startSection: Int
+    @State private var endSection: Int
     @State private var searchText = ""
     @State private var showsOccupied = false
     @State private var isFilterPresented = false
     @State private var selectedRoom: ClassroomAvailability?
+
+    init(
+        schedule: ClassroomScheduleSnapshot?,
+        semesterStartDate: Date?,
+        isLoading: Bool,
+        updatedAt: Date?,
+        onQuery: @escaping (Campus) async -> Void
+    ) {
+        self.schedule = schedule
+        self.semesterStartDate = semesterStartDate
+        self.isLoading = isLoading
+        self.updatedAt = updatedAt
+        self.onQuery = onQuery
+
+        var week = 1
+        var day = DayOfWeek.monday
+        var sectionRange = 1...2
+
+        if let semesterStartDate,
+            case .inSemester(let currentWeek) = ScheduleUtils.semesterStatus(
+                semesterStartDate: semesterStartDate,
+                at: .now,
+                weekCount: ScheduleUtils.defaultWeekCount
+            )
+        {
+            let components = CourseSchedulePresentation.calendar.dateComponents([.hour, .minute], from: .now)
+            let nowMinutes = (components.hour ?? 0) * 60 + (components.minute ?? 0)
+            let times = ScheduleUtils.sectionTimeStrings
+            let pairs = stride(from: 0, to: times.count, by: 2).map { index in
+                (index + 1)...min(index + 2, times.count)
+            }
+
+            week = currentWeek
+            day = ScheduleUtils.dayOfWeek(of: .now)
+            sectionRange =
+                pairs.first { pair in
+                    let parts = times[pair.upperBound - 1].end.split(separator: ":").compactMap { Int($0) }
+                    return parts.count == 2 && parts[0] * 60 + parts[1] > nowMinutes
+                } ?? pairs.last ?? (1...2)
+        }
+
+        _selectedWeek = State(initialValue: week)
+        _selectedDay = State(initialValue: day)
+        _startSection = State(initialValue: sectionRange.lowerBound)
+        _endSection = State(initialValue: sectionRange.upperBound)
+    }
 
     private var sectionCount: Int { schedule?.sectionCount ?? ScheduleUtils.sectionTimeStrings.count }
     private var weekCount: Int { schedule?.weekCount ?? ScheduleUtils.defaultWeekCount }
