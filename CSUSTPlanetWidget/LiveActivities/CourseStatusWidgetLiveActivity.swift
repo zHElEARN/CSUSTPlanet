@@ -110,7 +110,7 @@ struct CourseStatusWidgetLiveActivity: Widget {
                 }
             }
             .padding()
-            .activityBackgroundTint(.black.opacity(0.5))
+            .activityBackgroundTint(.clear)
         } dynamicIsland: { context in
             let phase = coursePhase(for: context)
             return DynamicIsland {
