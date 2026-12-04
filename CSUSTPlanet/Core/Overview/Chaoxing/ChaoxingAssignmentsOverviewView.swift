@@ -17,7 +17,7 @@ struct ChaoxingAssignmentsOverviewView: View {
     @Environment(Router.self) private var router
 
     var body: some View {
-        Button(action: { router.open(AppRoutes.chaoxingAssignments.entry()) }) {
+        Button(action: { router.openFromOverview(AppRoutes.chaoxingAssignments.entry()) }) {
             CustomGroupBox {
                 cardContent
             }

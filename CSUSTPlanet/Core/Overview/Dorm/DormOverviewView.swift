@@ -17,7 +17,7 @@ struct DormOverviewView: View {
     private let chartHeight: CGFloat = 120
 
     var body: some View {
-        Button(action: { router.open(dormRoute) }) {
+        Button(action: { router.openFromOverview(dormRoute) }) {
             CustomGroupBox {
                 cardContent
             }

@@ -15,7 +15,7 @@ struct CourseOverviewView: View {
     @State private var selectedCourse: CourseOccurrence?
 
     var body: some View {
-        Button(action: { router.open(AppRoutes.courseSchedule.entry()) }) {
+        Button(action: { router.openFromOverview(AppRoutes.courseSchedule.entry()) }) {
             CustomGroupBox {
                 TimelineView(.periodic(from: .now, by: 60)) { context in
                     cardContent(now: context.date)

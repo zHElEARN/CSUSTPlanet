@@ -14,7 +14,7 @@ struct AssignmentsOverviewView: View {
     @Environment(Router.self) private var router
 
     var body: some View {
-        Button(action: { router.open(AppRoutes.assignments.entry()) }) {
+        Button(action: { router.openFromOverview(AppRoutes.assignments.entry()) }) {
             CustomGroupBox {
                 cardContent(assignments: viewModel.submittableAssignments)
             }

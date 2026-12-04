@@ -57,6 +57,15 @@ final class Router {
         selectedTab = tab
     }
 
+    /// 窄屏从概览进入功能时留在概览栈里下钻，宽屏仍切换到对应功能 Tab。
+    func openFromOverview(_ entry: RouteEntry) {
+        if isCompact, selectedTab == .overview {
+            self[pathFor: .overview].append(entry)
+        } else {
+            open(entry)
+        }
+    }
+
     func push(_ entry: RouteEntry) {
         self[pathFor: selectedTab].append(entry)
     }
