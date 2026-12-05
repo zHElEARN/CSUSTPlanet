@@ -71,13 +71,14 @@ struct CourseScheduleCalendarSettings: View {
             isPresented: $isChoosingAccount,
             onDismiss: {
                 if didExport { dismiss() }
+            },
+            content: {
+                CalendarExportSheet { accountID in
+                    try await onAdd(accountID, alarmRelativeOffsets)
+                    didExport = true
+                }
             }
-        ) {
-            CalendarExportSheet { accountID in
-                try await onAdd(accountID, alarmRelativeOffsets)
-                didExport = true
-            }
-        }
+        )
     }
 
     private var hasDuplicateReminders: Bool {

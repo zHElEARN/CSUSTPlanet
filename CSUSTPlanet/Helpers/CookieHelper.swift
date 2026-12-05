@@ -50,7 +50,9 @@ final class CookieHelper {
 
     func updateCookies(_ cookies: [HTTPCookie]) {
         guard let storage = session.sessionConfiguration.httpCookieStorage else { return }
-        cookies.forEach { storage.setCookie($0) }
+        for cookie in cookies {
+            storage.setCookie(cookie)
+        }
     }
 
     var currentCookies: [HTTPCookie] {

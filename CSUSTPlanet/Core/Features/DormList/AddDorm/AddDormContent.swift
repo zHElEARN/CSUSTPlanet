@@ -8,9 +8,6 @@
 import CSUSTKit
 import SwiftUI
 
-extension CampusCardHelper.Building: @retroactive Identifiable {}
-extension CampusCardHelper.Room: @retroactive Identifiable {}
-
 struct AddDormContent: View {
     @Binding var selectedCampus: Campus
     @Binding var selectedBuilding: CampusCardHelper.Building?
@@ -36,7 +33,7 @@ struct AddDormContent: View {
 
                     Picker("宿舍楼", selection: $selectedBuilding) {
                         Text("请选择").tag(nil as CampusCardHelper.Building?)
-                        ForEach(buildings) { building in
+                        ForEach(buildings, id: \.id) { building in
                             Text(building.name).tag(building)
                         }
                     }
@@ -44,7 +41,7 @@ struct AddDormContent: View {
 
                     Picker("宿舍", selection: $selectedRoom) {
                         Text("请选择").tag(nil as CampusCardHelper.Room?)
-                        ForEach(rooms) { room in
+                        ForEach(rooms, id: \.id) { room in
                             Text(room.name).tag(room)
                         }
                     }
