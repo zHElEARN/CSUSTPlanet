@@ -1,0 +1,32 @@
+name: Format
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: format-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  swift-format:
+    name: Swift Format
+    runs-on: ubuntu-latest
+    container: swift:6.4-noble
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Mark workspace as safe
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Verify toolchain
+        run: |
+          swift --version
+          swift format --version
+
+      - name: Check formatting
+        run: swift format lint --recursive --strict --parallel CSUSTPlanet CSUSTPlanetWidget
