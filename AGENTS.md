@@ -15,4 +15,4 @@
 
 ## 代码格式化
 
-- 修改完代码后必须执行 `Scripts/format-swift.sh`，使用仓库 `.swift-format` 配置递归格式化 CSUSTPlanet 与 CSUSTPlanetWidget 目录。
+- 修改完代码后必须执行 `Scripts/format-swift.sh`，使用仓库 `.swift-format` 配置递归格式化 CSUSTPlanet 与 CSUSTPlanetWidget 目录，且必须零报错。
