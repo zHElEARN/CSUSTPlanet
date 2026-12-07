@@ -178,7 +178,8 @@ struct ScheduleContent: View {
                 view.inspector(isPresented: $isFilterPresented) {
                     ScheduleFilterView(
                         selectedEventKinds: $selectedEventKinds,
-                        showsEndedEvents: $showsEndedEvents
+                        showsEndedEvents: $showsEndedEvents,
+                        showsNavigationTitle: false
                     )
                     .inspectorColumnWidth(min: 260, ideal: 300, max: 360)
                 }
