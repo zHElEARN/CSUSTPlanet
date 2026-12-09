@@ -17,7 +17,7 @@ struct DormOverviewView: View {
     private let chartHeight: CGFloat = 120
 
     var body: some View {
-        Button(action: { router.deepLinkTo(feature: .electricityQuery, path: dormNavigationPath) }) {
+        Button(action: { router.openFromOverview(dormRoute) }) {
             CustomGroupBox {
                 cardContent
             }
@@ -137,8 +137,10 @@ struct DormOverviewView: View {
 
     @ViewBuilder
     private var dormTrendChart: some View {
-        if !viewModel.chartRecords.isEmpty {
-            Chart(viewModel.chartRecords) { record in
+        let chartRecords = viewModel.chartRecords
+        if !chartRecords.isEmpty {
+            Chart(chartRecords.indices, id: \.self) { index in
+                let record = chartRecords[index]
                 AreaMark(
                     x: .value("日期", record.date),
                     yStart: .value("基线", viewModel.chartYDomain.lowerBound),
@@ -160,7 +162,7 @@ struct DormOverviewView: View {
                 .interpolationMethod(.linear)
                 .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
 
-                if viewModel.chartRecords.count < 3 {
+                if chartRecords.count < 3 {
                     PointMark(
                         x: .value("日期", record.date),
                         y: .value("电量", record.electricity)
@@ -185,11 +187,11 @@ struct DormOverviewView: View {
         }
     }
 
-    private var dormNavigationPath: [AppRoute] {
-        guard let dorm = viewModel.primaryDorm else {
-            return []
+    private var dormRoute: RouteEntry {
+        guard let dormID = viewModel.primaryDorm?.id else {
+            return AppRoutes.dormList.entry()
         }
 
-        return [.features(.campusTool(.dormList(.detail(.main(dorm)))))]
+        return AppRoutes.dormDetail.entry(DormParams(dormID: dormID))
     }
 }

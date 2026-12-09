@@ -18,9 +18,9 @@ struct GradeAnalysisView: View {
 
     @State private var isInitial: Bool = true
 
-    private var analysisData: GradeAnalysisData? {
+    private var analysisData: GradeStatistics? {
         guard let courseGrades = courseGradesData?.value else { return nil }
-        return GradeAnalysisData.fromCourseGrades(courseGrades)
+        return GradeStatistics(courseGrades: courseGrades)
     }
 
     private var canShare: Bool {
@@ -57,7 +57,7 @@ struct GradeAnalysisView: View {
 
         do {
             let courseGrades = try await AuthManager.shared.withAuthRetry(system: .edu) {
-                try await AuthManager.shared.eduHelper.courseService.getCourseGrades()
+                try await AuthManager.shared.eduHelper.getCourseGrades()
             }
             let data = Cached(cachedAt: .now, value: courseGrades)
             MMKVHelper.CourseGrades.cache = data

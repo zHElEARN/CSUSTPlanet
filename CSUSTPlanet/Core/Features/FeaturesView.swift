@@ -67,10 +67,10 @@ struct FeaturesView: View {
             sectionHeader(title: "课程学习", color: .purple)
 
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 150), spacing: spacing), count: 2), spacing: spacing) {
-                HeroCard(route: .features(.education(.courseSchedule(.main))), title: "我的课表", icon: "calendar", color: .purple)
-                HeroCard(route: .features(.mooc(.courses(.main))), title: "课程", icon: "books.vertical.fill", color: .indigo)
-                HeroCard(route: .features(.mooc(.assignments)), title: "作业", icon: "list.bullet.clipboard", color: .red)
-                HeroCard(route: .features(.chaoxingAssignments), title: "学习通作业", icon: "list.bullet.clipboard", color: .teal)
+                HeroCard(route: AppRoutes.courseSchedule.entry(), title: "我的课表", icon: "calendar", color: .purple)
+                HeroCard(route: AppRoutes.courses.entry(), title: "课程", icon: "books.vertical.fill", color: .indigo)
+                HeroCard(route: AppRoutes.assignments.entry(), title: "作业", icon: "list.bullet.clipboard", color: .red)
+                HeroCard(route: AppRoutes.chaoxingAssignments.entry(), title: "学习通作业", icon: "list.bullet.clipboard", color: .teal)
             }
         }
         .padding(.horizontal, horizontalPadding)
@@ -81,9 +81,9 @@ struct FeaturesView: View {
             sectionHeader(title: "成绩与考试", color: .blue)
 
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 150), spacing: spacing), count: 2), spacing: spacing) {
-                HeroCard(route: .features(.education(.gradeQuery(.main))), title: "成绩查询", icon: "doc.text.magnifyingglass", color: .blue)
-                HeroCard(route: .features(.education(.gradeAnalysis)), title: "成绩分析", icon: "chart.bar.xaxis", color: .green)
-                HeroCard(route: .features(.education(.examSchedule)), title: "考试安排", icon: "pencil.and.outline", color: .orange)
+                HeroCard(route: AppRoutes.gradeQuery.entry(), title: "成绩查询", icon: "doc.text.magnifyingglass", color: .blue)
+                HeroCard(route: AppRoutes.gradeAnalysis.entry(), title: "成绩分析", icon: "chart.bar.xaxis", color: .green)
+                HeroCard(route: AppRoutes.examSchedule.entry(), title: "考试安排", icon: "pencil.and.outline", color: .orange)
             }
         }
         .padding(.horizontal, horizontalPadding)
@@ -95,7 +95,7 @@ struct FeaturesView: View {
 
             VStack(spacing: 0) {
                 ToolRow(
-                    route: .features(.campusTool(.dormList(.main))),
+                    route: AppRoutes.dormList.entry(),
                     title: "电量查询",
                     icon: "bolt.fill",
                     color: .yellow
@@ -104,7 +104,7 @@ struct FeaturesView: View {
                 Divider().padding(.leading, 56)
 
                 ToolRow(
-                    route: .features(.campusTool(.availableClassroom)),
+                    route: AppRoutes.availableClassroom.entry(),
                     title: "空教室查询",
                     icon: "building.2.fill",
                     color: .blue
@@ -113,7 +113,7 @@ struct FeaturesView: View {
                 Divider().padding(.leading, 56)
 
                 ToolRow(
-                    route: .features(.campusTool(.campusMap)),
+                    route: AppRoutes.campusMap.entry(),
                     title: "校园地图",
                     icon: "map.fill",
                     color: .mint
@@ -122,7 +122,7 @@ struct FeaturesView: View {
                 Divider().padding(.leading, 56)
 
                 ToolRow(
-                    route: .features(.campusTool(.schoolCalendarList(.main))),
+                    route: AppRoutes.schoolCalendarList.entry(),
                     title: "校历",
                     icon: "calendar.badge.clock",
                     color: .pink
@@ -131,7 +131,7 @@ struct FeaturesView: View {
                 Divider().padding(.leading, 56)
 
                 ToolRow(
-                    route: .features(.campusTool(.electricityRecharge)),
+                    route: AppRoutes.electricityRecharge.entry(),
                     title: "电费充值",
                     icon: "creditcard.fill",
                     color: .cyan
@@ -140,7 +140,7 @@ struct FeaturesView: View {
                 Divider().padding(.leading, 56)
 
                 ToolRow(
-                    route: .features(.campusTool(.webVPNConverter)),
+                    route: AppRoutes.webVPNConverter.entry(),
                     title: "WebVPN",
                     icon: "lock.shield",
                     color: .gray
@@ -149,7 +149,7 @@ struct FeaturesView: View {
                 Divider().padding(.leading, 56)
 
                 ToolRow(
-                    route: .features(.campusTool(.eval)),
+                    route: AppRoutes.eval.entry(),
                     title: "评教系统",
                     icon: "pencil.and.list.clipboard",
                     color: .green
@@ -169,13 +169,13 @@ struct FeaturesView: View {
 
             VStack(spacing: 0) {
                 ToolRow(
-                    route: .features(.physicsExperiment(.schedule)),
+                    route: AppRoutes.physicsExperimentSchedule.entry(),
                     title: "实验安排", icon: "calendar", color: .purple)
 
                 Divider().padding(.leading, 56)
 
                 ToolRow(
-                    route: .features(.physicsExperiment(.grade)),
+                    route: AppRoutes.physicsExperimentGrade.entry(),
                     title: "实验成绩", icon: "doc.text", color: .purple
                 )
             }
@@ -192,15 +192,15 @@ struct FeaturesView: View {
             sectionHeader(title: "其他考试查询", color: .indigo)
 
             VStack(spacing: 0) {
-                ToolRow(route: .features(.examQuery(.cet)), title: "四六级查询", icon: "character.book.closed", color: .indigo)
+                ToolRow(route: AppRoutes.cetQuery.entry(), title: "四六级查询", icon: "character.book.closed", color: .indigo)
 
                 Divider().padding(.leading, 56)
 
-                ToolRow(route: .features(.examQuery(.mandarin)), title: "普通话查询", icon: "mic.circle.fill", color: .indigo)
+                ToolRow(route: AppRoutes.mandarinQuery.entry(), title: "普通话查询", icon: "mic.circle.fill", color: .indigo)
 
                 Divider().padding(.leading, 56)
 
-                ToolRow(route: .features(.examQuery(.ncre)), title: "计算机等级查询", icon: "desktopcomputer", color: .indigo)
+                ToolRow(route: AppRoutes.ncreQuery.entry(), title: "计算机等级查询", icon: "desktopcomputer", color: .indigo)
             }
             #if os(iOS)
             .background(Color(PlatformColor.secondarySystemGroupedBackground))
@@ -225,7 +225,7 @@ struct FeaturesView: View {
 
 // MARK: - Custom Card Components
 private struct HeroCard: View {
-    let route: AppRoute
+    let route: RouteEntry
     let title: String
     let icon: String
     let color: Color
@@ -262,7 +262,7 @@ private struct HeroCard: View {
 }
 
 private struct ServiceSquare: View {
-    let route: AppRoute
+    let route: RouteEntry
     let title: String
     let icon: String
     let color: Color
@@ -291,7 +291,7 @@ private struct ServiceSquare: View {
 }
 
 private struct ToolRow: View {
-    let route: AppRoute
+    let route: RouteEntry
     let title: String
     let icon: String
     let color: Color

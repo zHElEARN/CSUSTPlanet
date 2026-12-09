@@ -10,6 +10,7 @@ import SwiftUI
 struct ScheduleFilterView: View {
     @Binding var selectedEventKinds: Set<ScheduleEventKind>
     @Binding var showsEndedEvents: Bool
+    var showsNavigationTitle: Bool = true
 
     var body: some View {
         Form {
@@ -36,8 +37,11 @@ struct ScheduleFilterView: View {
             }
         }
         .formStyle(.grouped)
-        .navigationTitle("日程筛选")
-        .inlineToolbarTitle()
+        .applyIf(showsNavigationTitle) { view in
+            view
+                .navigationTitle("日程筛选")
+                .inlineToolbarTitle()
+        }
     }
 
     private var allEventKinds: Set<ScheduleEventKind> {
@@ -66,14 +70,5 @@ struct ScheduleFilterView: View {
                 .foregroundStyle(isSelected ? kind.presentationTint : .primary)
         }
         .buttonStyle(.plain)
-    }
-}
-
-#Preview("ScheduleFilterView") {
-    NavigationStack {
-        ScheduleFilterView(
-            selectedEventKinds: .constant(Set(ScheduleEventKind.allCases)),
-            showsEndedEvents: .constant(true)
-        )
     }
 }

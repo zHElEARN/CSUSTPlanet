@@ -6,7 +6,6 @@
 //
 
 import Alamofire
-import CSUSTKit
 import Foundation
 
 final class CookieHelper {
@@ -31,7 +30,6 @@ final class CookieHelper {
         }
         self.session = Session(
             configuration: configuration,
-            interceptor: EduHelper.EduRequestInterceptor(maxRetryCount: 5),
             serverTrustManager: ServerTrustManager(
                 allHostsMustBeEvaluated: false,
                 evaluators: [WebVPNTrustHelper.host: WebVPNServerTrustEvaluator()]
@@ -52,7 +50,9 @@ final class CookieHelper {
 
     func updateCookies(_ cookies: [HTTPCookie]) {
         guard let storage = session.sessionConfiguration.httpCookieStorage else { return }
-        cookies.forEach { storage.setCookie($0) }
+        for cookie in cookies {
+            storage.setCookie(cookie)
+        }
     }
 
     var currentCookies: [HTTPCookie] {

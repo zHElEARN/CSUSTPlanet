@@ -65,7 +65,7 @@ struct GradeQueryView: View {
 
         do {
             let courseGrades = try await AuthManager.shared.withAuthRetry(system: .edu) {
-                try await AuthManager.shared.eduHelper.courseService.getCourseGrades(academicYearSemester: nil, courseNature: nil, courseName: "")
+                try await AuthManager.shared.eduHelper.getCourseGrades(academicYearSemester: nil, courseNature: nil, courseName: "")
             }
             MMKVHelper.CourseGrades.cache = Cached(cachedAt: .now, value: courseGrades)
             WidgetTimelineRefreshHelper.reloadGradeAnalysis()
@@ -137,7 +137,7 @@ struct GradeQueryView: View {
                 escapeCSVField(grade.courseName),
                 escapeCSVField(grade.groupName),
                 "\(grade.grade)",
-                escapeCSVField(grade.gradeDetailUrl),
+                escapeCSVField(grade.gradeDetailURL),
                 escapeCSVField(grade.studyMode),
                 escapeCSVField(grade.gradeIdentifier),
                 "\(grade.credit)",

@@ -52,18 +52,12 @@ struct AboutView: View {
             }
 
             Section("更多信息") {
-                NavigationLink(value: AppRoute.profile(.about(.openSourceLicenses(.main)))) {
+                NavigationLink(value: AppRoutes.openSourceLicenses.entry()) {
                     Text("开源许可")
                 }
             }
         }
         .formStyle(.grouped)
         .navigationTitle("关于")
-    }
-}
-
-#Preview {
-    NavigationStack {
-        AboutView()
     }
 }

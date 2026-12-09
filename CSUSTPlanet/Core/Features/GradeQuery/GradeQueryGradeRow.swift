@@ -27,7 +27,8 @@ struct GradeQueryGradeRow: View {
             }
             .buttonStyle(.plain)
         } else {
-            NavigationLink(value: AppRoute.features(.education(.gradeQuery(.detail(courseGrade))))) {
+            let params = GradeDetailParams(courseGrade: courseGrade)
+            NavigationLink(value: AppRoutes.gradeDetail.entry(params)) {
                 GradeQueryGradeRowContent(courseGrade: courseGrade)
                     .contentShape(.rect)
             }
@@ -94,24 +95,4 @@ private struct GradeQueryGradeRowContent: View {
         .padding(.vertical, 8)
         .padding(.horizontal, 8)
     }
-}
-
-#Preview("GradeQueryGradeRow") {
-    NavigationStack {
-        GradeQueryGradeRow(
-            courseGrade: GradeQueryPreviewData.grades[0],
-            isSelectionMode: false,
-            isSelected: .constant(false)
-        )
-        .padding()
-    }
-}
-
-#Preview("GradeQueryGradeRow Selection") {
-    GradeQueryGradeRow(
-        courseGrade: GradeQueryPreviewData.grades[0],
-        isSelectionMode: true,
-        isSelected: .constant(true)
-    )
-    .padding()
 }

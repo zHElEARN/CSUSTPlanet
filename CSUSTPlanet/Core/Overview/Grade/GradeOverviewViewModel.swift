@@ -40,9 +40,9 @@ final class GradeOverviewViewModel {
             .store(in: &cancellables)
     }
 
-    var gradeAnalysis: GradeAnalysisData? {
+    var gradeAnalysis: GradeStatistics? {
         guard let courseGrades = gradeAnalysisData?.value else { return nil }
-        return GradeAnalysisData.fromCourseGrades(courseGrades)
+        return GradeStatistics(courseGrades: courseGrades)
     }
 
     func loadGrades() async {
@@ -52,7 +52,7 @@ final class GradeOverviewViewModel {
 
         do {
             let courseGrades = try await AuthManager.shared.withAuthRetry(system: .edu) {
-                try await AuthManager.shared.eduHelper.courseService.getCourseGrades(academicYearSemester: nil, courseNature: nil, courseName: "")
+                try await AuthManager.shared.eduHelper.getCourseGrades(academicYearSemester: nil, courseNature: nil, courseName: "")
             }
             MMKVHelper.CourseGrades.cache = Cached(cachedAt: .now, value: courseGrades)
             WidgetTimelineRefreshHelper.reloadGradeAnalysis()

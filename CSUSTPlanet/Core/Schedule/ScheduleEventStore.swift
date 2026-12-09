@@ -18,6 +18,7 @@ final class ScheduleEventStore {
     private let eventsSubject = CurrentValueSubject<[ScheduleEvent]?, Never>(nil)
     private var cancellables = Set<AnyCancellable>()
     private var electricityObservation: (any DatabaseCancellable)?
+    private var customEventsObservation: (any DatabaseCancellable)?
 
     private var eventsByKind: [ScheduleEventKind: [ScheduleEvent]] = [:]
     private let initialEventKinds: Set<ScheduleEventKind> = [
@@ -27,6 +28,7 @@ final class ScheduleEventStore {
         .assignment,
         .chaoxingAssignment,
         .electricity,
+        .custom,
     ]
     private var receivedInitialEventKinds: Set<ScheduleEventKind> = []
     private var publishedEvents: [ScheduleEvent]?
@@ -40,6 +42,7 @@ final class ScheduleEventStore {
     private init() {
         subscribeToCaches()
         subscribeToElectricity()
+        subscribeToCustomEvents()
     }
 
     // MARK: - Subscriptions
@@ -135,7 +138,7 @@ final class ScheduleEventStore {
                 try ElectricityRecordGRDB
                 .filter(ElectricityRecordGRDB.Columns.dormID == dormID)
                 .filter(ElectricityRecordGRDB.Columns.date >= ElectricityUtil.recentRecordsStartDate())
-                .order(ElectricityRecordGRDB.Columns.date.asc)
+                .order(ElectricityRecordGRDB.Columns.date.asc, ElectricityRecordGRDB.Columns.id.asc)
                 .fetchAll(db)
 
             return (dorm, records)
@@ -160,6 +163,30 @@ final class ScheduleEventStore {
                             records: records,
                         )
                     )
+                }
+            }
+        )
+    }
+
+    private func subscribeToCustomEvents() {
+        guard let database = DatabaseManager.shared.pool else {
+            replaceEvents(for: .custom, with: [])
+            return
+        }
+
+        customEventsObservation = ValueObservation.tracking { db in
+            try CustomScheduleEventGRDB.fetchAll(db)
+        }.start(
+            in: database,
+            onError: { [weak self] _ in
+                Task { @MainActor [weak self] in
+                    guard let self, !self.receivedInitialEventKinds.contains(.custom) else { return }
+                    self.replaceEvents(for: .custom, with: [])
+                }
+            },
+            onChange: { [weak self] records in
+                Task { @MainActor [weak self] in
+                    self?.replaceEvents(for: .custom, with: records.map(Self.makeCustomEvent))
                 }
             }
         )
@@ -197,10 +224,24 @@ final class ScheduleEventStore {
 
     // MARK: - Event Conversion
 
+    private static func makeCustomEvent(from record: CustomScheduleEventGRDB) -> ScheduleEvent {
+        ScheduleEvent(
+            id: record.id,
+            kind: .custom,
+            timing: .interval(start: record.startDate, end: record.endDate),
+            content: ScheduleEventContent(
+                title: record.title,
+                subtitle: nil,
+                location: record.location,
+                details: [detail("备注", record.notes)].compactMap { $0 }
+            )
+        )
+    }
+
     private static func makeCourseEvents(from schedule: ActiveCourseSchedule?) -> [ScheduleEvent] {
         guard let schedule, let data = schedule.data else { return [] }
 
-        let weekCount = CourseScheduleUtil.resolveWeekCount(data.weekCount)
+        let weekCount = data.resolvedWeekCount
         guard weekCount > 0 else { return [] }
 
         let scheduleKey: String
@@ -222,15 +263,6 @@ final class ScheduleEventStore {
             ].joined(separator: ":")
 
             for (sessionIndex, session) in course.sessions.enumerated() {
-                let sectionCount = CourseScheduleUtil.sectionTimeString.count
-                guard
-                    session.startSection >= 1,
-                    session.startSection <= session.endSection,
-                    session.endSection <= sectionCount
-                else {
-                    continue
-                }
-
                 let sessionKey = [
                     String(sessionIndex),
                     String(session.dayOfWeek.rawValue),
@@ -241,11 +273,9 @@ final class ScheduleEventStore {
                 ].joined(separator: ":")
 
                 for week in Set(session.weeks).filter({ (1...weekCount).contains($0) }).sorted() {
-                    let dates = CourseScheduleUtil.getCourseEventDates(
-                        session: session,
-                        week: week,
-                        semesterStartDate: data.semesterStartDate
-                    )
+                    guard let dates = ScheduleUtils.timeRange(of: session, inWeek: week, semesterStartDate: data.semesterStartDate) else {
+                        continue
+                    }
 
                     let details = [
                         detail("课表", schedule.scheduleName),
@@ -387,7 +417,7 @@ final class ScheduleEventStore {
             }
 
             let details = [
-                detail("状态", assignment.status)
+                detail("状态", assignment.status.text)
             ].compactMap { $0 }
 
             return ScheduleEvent(
@@ -411,7 +441,7 @@ final class ScheduleEventStore {
         guard
             let dorm,
             let dormID = dorm.id,
-            let predictionDate = ElectricityUtil.predictExhaustionDate(from: records)
+            let predictionDate = ElectricityUtils.predictExhaustionDate(from: records.map(\.reading))
         else {
             return []
         }

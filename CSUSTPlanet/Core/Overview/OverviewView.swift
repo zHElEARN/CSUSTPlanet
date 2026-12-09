@@ -12,7 +12,7 @@ struct OverviewView: View {
     @Bindable var globalManager = GlobalManager.shared
     @State private var activeCourseSchedule = MMKVHelper.CourseSchedule.activeCourseSchedule
     @State private var isAutoSortEnabled = MMKVHelper.OverviewSettings.isAutoSortEnabled
-    @State private var cardOrder = MMKVHelper.OverviewSettings.orderedCards
+    @State private var visibleCards = MMKVHelper.OverviewSettings.visibleCards
 
     private let overviewSpacing: CGFloat = 24
     private let minimumColumnWidth: CGFloat = 320
@@ -35,11 +35,7 @@ struct OverviewView: View {
             return nil
         }
 
-        if let currentWeek = CourseScheduleUtil.getCurrentWeek(
-            semesterStartDate: data.semesterStartDate,
-            now: .now,
-            weekCount: data.weekCount
-        ) {
+        if case .inSemester(let currentWeek) = data.semesterStatus(at: .now) {
             return "第\(currentWeek)周"
         }
 
@@ -47,20 +43,29 @@ struct OverviewView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 24) {
-                legacyOverviewHeader
+        Group {
+            if visibleCards.isEmpty {
+                ContentUnavailableView(
+                    "暂无显示的卡片",
+                    systemImage: "square.stack.3d.up.slash",
+                    description: Text("可在右上角概览设置中重新开启卡片")
+                )
+            } else {
+                ScrollView {
+                    VStack(spacing: 24) {
+                        legacyOverviewHeader
 
-                responsiveOverviewContent
-
-                Spacer(minLength: 40)
+                        responsiveOverviewContent
+                    }
+                }
+                .contentMargins(.bottom, 30, for: .scrollContent)
+                .navigationSubtitleCompat(overviewSubtitle)
             }
         }
         .navigationTitle("概览")
-        .navigationSubtitleCompat(overviewSubtitle)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                NavigationLink(value: AppRoute.overview(.overviewSettings)) {
+                NavigationLink(value: AppRoutes.overviewSettings.entry()) {
                     Label("设置", systemImage: "gearshape")
                 }
             }
@@ -72,7 +77,10 @@ struct OverviewView: View {
             isAutoSortEnabled = newValue
         }
         .onReceive(MMKVHelper.OverviewSettings.$cardOrder) { newValue in
-            cardOrder = OverviewCard.sanitized(newValue)
+            visibleCards = MMKVHelper.OverviewSettings.visibleCards
+        }
+        .onReceive(MMKVHelper.OverviewSettings.$hiddenCardIDs) { newValue in
+            visibleCards = MMKVHelper.OverviewSettings.visibleCards
         }
     }
 
@@ -101,13 +109,13 @@ struct OverviewView: View {
     private var manualColumnsLayout: some View {
         HStack(alignment: .top, spacing: overviewSpacing) {
             overviewColumn {
-                ForEach(stride(from: 0, to: cardOrder.count, by: 2).map { cardOrder[$0] }, id: \.self) { card in
+                ForEach(stride(from: 0, to: visibleCards.count, by: 2).map { visibleCards[$0] }, id: \.self) { card in
                     overviewCardView(for: card)
                 }
             }
 
             overviewColumn {
-                ForEach(stride(from: 1, to: cardOrder.count, by: 2).map { cardOrder[$0] }, id: \.self) { card in
+                ForEach(stride(from: 1, to: visibleCards.count, by: 2).map { visibleCards[$0] }, id: \.self) { card in
                     overviewCardView(for: card)
                 }
             }
@@ -116,7 +124,7 @@ struct OverviewView: View {
 
     @ViewBuilder
     private var overviewCards: some View {
-        ForEach(cardOrder, id: \.self) { card in
+        ForEach(visibleCards, id: \.self) { card in
             overviewCardView(for: card)
         }
     }

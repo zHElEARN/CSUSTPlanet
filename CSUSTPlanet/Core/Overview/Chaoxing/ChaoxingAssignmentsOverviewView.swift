@@ -6,6 +6,7 @@
 //
 
 import CSUSTKit
+import Foundation
 import SwiftUI
 
 struct ChaoxingAssignmentsOverviewView: View {
@@ -15,31 +16,8 @@ struct ChaoxingAssignmentsOverviewView: View {
 
     @Environment(Router.self) private var router
 
-    /// 有截止时间的作业按截止时间升序排在前面，无截止时间排在最后
-    private var assignmentsWithDeadline: [ChaoxingHelper.Assignment] {
-        (cache?.value ?? [])
-            .filter { $0.deadline != nil }
-            .enumerated()
-            .sorted { lhs, rhs in
-                let lhsDeadline = lhs.element.deadline
-                let rhsDeadline = rhs.element.deadline
-
-                if let lhsDeadline, let rhsDeadline, lhsDeadline != rhsDeadline {
-                    return lhsDeadline < rhsDeadline
-                }
-                if lhsDeadline == nil, rhsDeadline != nil {
-                    return false
-                }
-                if lhsDeadline != nil, rhsDeadline == nil {
-                    return true
-                }
-                return lhs.offset < rhs.offset
-            }
-            .map(\.element)
-    }
-
     var body: some View {
-        Button(action: { router.deepLinkTo(feature: .chaoxingAssignments) }) {
+        Button(action: { router.openFromOverview(AppRoutes.chaoxingAssignments.entry()) }) {
             CustomGroupBox {
                 cardContent
             }
@@ -60,6 +38,8 @@ struct ChaoxingAssignmentsOverviewView: View {
 
     @ViewBuilder
     private var cardContent: some View {
+        let actionableAssignments = (cache?.value ?? []).actionableAssignmentsSortedByDeadline()
+
         VStack(alignment: .leading, spacing: 14) {
             HStack {
                 Text("学习通作业")
@@ -84,17 +64,19 @@ struct ChaoxingAssignmentsOverviewView: View {
                 .disabled(isLoading)
             }
 
-            if assignmentsWithDeadline.isEmpty {
-                Text("暂无作业")
+            if actionableAssignments.isEmpty {
+                Text("暂无待处理作业")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
                     .redacted(reason: isLoading ? .placeholder : [])
             } else {
-                VStack(alignment: .leading, spacing: 8) {
-                    ForEach(assignmentsWithDeadline, id: \.self) { assignment in
-                        ChaoxingAssignmentOverviewRow(assignment: assignment)
+                TimelineView(.periodic(from: .now, by: 60)) { context in
+                    VStack(alignment: .leading, spacing: 8) {
+                        ForEach(actionableAssignments, id: \.self) { assignment in
+                            ChaoxingAssignmentOverviewRow(assignment: assignment, now: context.date)
+                        }
                     }
                 }
                 .redacted(reason: isLoading ? .placeholder : [])
@@ -113,6 +95,7 @@ struct ChaoxingAssignmentsOverviewView: View {
                 try await AuthManager.shared.chaoxingHelper.getAssignments()
             }
             MMKVHelper.ChaoxingAssignments.cache = Cached(cachedAt: .now, value: fetchedAssignments)
+            WidgetTimelineRefreshHelper.reloadChaoxingAssignments()
         } catch {
             // [INFO] 暂时不处理错误
         }
@@ -121,9 +104,10 @@ struct ChaoxingAssignmentsOverviewView: View {
 
 private struct ChaoxingAssignmentOverviewRow: View {
     let assignment: ChaoxingHelper.Assignment
+    let now: Date
 
     private var deadlineStyle: RelativeDateStyle {
-        assignment.deadline.map { RelativeDateStyle.assignment(deadline: $0) } ?? .secondary
+        assignment.deadline.map { RelativeDateStyle.assignment(deadline: $0, now: now) } ?? .secondary
     }
 
     var body: some View {

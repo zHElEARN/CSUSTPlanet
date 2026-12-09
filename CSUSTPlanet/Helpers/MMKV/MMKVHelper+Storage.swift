@@ -82,5 +82,13 @@ extension MMKVHelper {
             @MMKVStorage(key: "WidgetSettings.TodoAssignments.refreshFrequency", defaultValue: 1)
             static var refreshFrequency: Int
         }
+
+        enum ChaoxingAssignments {
+            @MMKVStorage(key: "WidgetSettings.ChaoxingAssignments.isAutoRefresh", defaultValue: true)
+            static var isAutoRefresh: Bool
+
+            @MMKVStorage(key: "WidgetSettings.ChaoxingAssignments.refreshFrequency", defaultValue: 1)
+            static var refreshFrequency: Int
+        }
     }
 }

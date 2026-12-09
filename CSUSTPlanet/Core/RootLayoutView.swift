@@ -1,0 +1,175 @@
+//
+//  RootLayoutView.swift
+//  CSUSTPlanet
+//
+//  Created by Zhe_Learn on 2026/10/29.
+//
+
+import SwiftUI
+
+#if os(iOS)
+import UIKit
+#endif
+
+@MainActor
+private let featureSections: [(title: String, items: [FeatureTabID])] = [
+    ("课程学习", [.courseSchedule, .courses, .assignments, .chaoxingAssignments]),
+    ("成绩与考试", [.gradeQuery, .gradeAnalysis, .examSchedule]),
+    ("校园工具", [.electricityQuery, .availableClassroom, .campusMap, .schoolCalendar, .electricityRecharge, .webVPNConverter, .eval]),
+    ("大学物理实验", [.physicsExperimentSchedule, .physicsExperimentGrade]),
+    ("其他考试查询", [.cet, .mandarin, .ncre]),
+]
+
+struct RootLayoutView: View {
+    @Bindable var router: Router
+    @Bindable var globalManager = GlobalManager.shared
+
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    private var isCompact: Bool {
+        #if os(macOS)
+        false
+        #else
+        horizontalSizeClass == .compact || UIDevice.current.userInterfaceIdiom == .phone
+        #endif
+    }
+
+    var body: some View {
+        Group {
+            if #available(iOS 18.0, macOS 15.0, *) {
+                tabLayout
+            } else {
+                adaptiveLayout
+            }
+        }
+        .onChange(of: isCompact, initial: true) { _, newValue in
+            router.handleSizeClassChange(toCompact: newValue)
+        }
+        .onOpenURL { url in
+            router.handleSizeClassChange(toCompact: isCompact)
+            router.handleDeepLink(url)
+        }
+    }
+
+    @available(iOS 18.0, macOS 15.0, *)
+    private var tabLayout: some View {
+        TabView(selection: $router.selectedTab) {
+            Tab("概览", systemImage: "rectangle.stack", value: AppTabItem.overview) {
+                navigationStack(for: .overview)
+            }
+            .badge(globalManager.unreadAnnouncementsCount)
+
+            Tab("日程", systemImage: "calendar", value: AppTabItem.schedule) {
+                navigationStack(for: .schedule)
+            }
+
+            if isCompact {
+                Tab("功能", systemImage: "square.grid.2x2", value: AppTabItem.features) {
+                    navigationStack(for: .features)
+                }
+            }
+
+            Tab("我的", systemImage: "person", value: AppTabItem.profile) {
+                navigationStack(for: .profile)
+            }
+
+            if !isCompact {
+                ForEach(featureSections.indices, id: \.self) { index in
+                    TabSection(featureSections[index].title) {
+                        ForEach(featureSections[index].items, id: \.self) { item in
+                            Tab(item.name, systemImage: item.systemImage, value: AppTabItem.feature(item)) {
+                                navigationStack(for: .feature(item))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .tabViewStyle(.sidebarAdaptable)
+    }
+
+    @available(iOS 17.0, macOS 14.0, *)
+    @ViewBuilder
+    private var adaptiveLayout: some View {
+        if isCompact {
+            TabView(selection: $router.selectedTab) {
+                navigationStack(for: .overview)
+                    .tabItem { Label("概览", systemImage: "rectangle.stack") }
+                    .tag(AppTabItem.overview)
+                    .badge(globalManager.unreadAnnouncementsCount)
+
+                navigationStack(for: .schedule)
+                    .tabItem { Label("日程", systemImage: "calendar") }
+                    .tag(AppTabItem.schedule)
+
+                navigationStack(for: .features)
+                    .tabItem { Label("功能", systemImage: "square.grid.2x2") }
+                    .tag(AppTabItem.features)
+
+                navigationStack(for: .profile)
+                    .tabItem { Label("我的", systemImage: "person") }
+                    .tag(AppTabItem.profile)
+            }
+        } else {
+            NavigationSplitView {
+                List(
+                    selection: Binding<AppTabItem?>(
+                        get: { router.selectedTab },
+                        set: { newValue in
+                            if let newValue {
+                                router.selectedTab = newValue
+                            }
+                        }
+                    )
+                ) {
+                    Section {
+                        sidebarRow(title: "概览", systemImage: "rectangle.stack", tab: .overview, badgeCount: globalManager.unreadAnnouncementsCount)
+                        sidebarRow(title: "日程", systemImage: "calendar", tab: .schedule)
+                        sidebarRow(title: "我的", systemImage: "person", tab: .profile)
+                    }
+
+                    ForEach(featureSections.indices, id: \.self) { index in
+                        Section(featureSections[index].title) {
+                            ForEach(featureSections[index].items, id: \.self) { item in
+                                sidebarRow(title: item.name, systemImage: item.systemImage, tab: .feature(item))
+                            }
+                        }
+                    }
+                }
+                .navigationTitle("云岭星球")
+                #if os(macOS)
+                .navigationSplitViewColumnWidth(min: 150, ideal: 200, max: 250)
+                #endif
+            } detail: {
+                if router.selectedTab == .features {
+                    ContentUnavailableView("请选择项目", systemImage: "list.bullet")
+                } else {
+                    navigationStack(for: router.selectedTab)
+                }
+            }
+        }
+    }
+
+    private func navigationStack(for tab: AppTabItem) -> some View {
+        NavigationStack(path: $router[pathFor: tab]) {
+            AppRoutes.destination(for: tab.rootRoute)
+                .navigationDestination(for: RouteEntry.self) { entry in
+                    AppRoutes.destination(for: entry)
+                }
+        }
+        .id(tab)
+    }
+
+    @ViewBuilder
+    private func sidebarRow(title: String, systemImage: String, tab: AppTabItem, badgeCount: Int? = nil) -> some View {
+        Label(title, systemImage: systemImage)
+            .tag(tab)
+            .id(tab)
+            .apply { view in
+                if let badgeCount, badgeCount > 0 {
+                    view.badge(badgeCount)
+                } else {
+                    view
+                }
+            }
+    }
+}

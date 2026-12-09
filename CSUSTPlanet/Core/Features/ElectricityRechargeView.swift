@@ -19,7 +19,7 @@ struct ElectricityRechargeView: View {
         }
     }
 
-    var vpnURL: URL { try! WebVPNHelper.encryptURL(baseURL) }
+    var vpnURL: URL { try! WebVPNUtils.encryptURL(baseURL) }
 
     var url: URL {
         if MMKVHelper.GlobalManager.isWebVPNModeEnabled {
@@ -41,8 +41,4 @@ struct ElectricityRechargeView: View {
             WebViewControlsToolbar(controller: webViewController)
         }
     }
-}
-
-#Preview {
-    ElectricityRechargeView()
 }

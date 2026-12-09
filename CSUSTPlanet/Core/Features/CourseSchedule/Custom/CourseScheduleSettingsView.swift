@@ -42,7 +42,7 @@ struct CourseScheduleSettingsContent: View {
                 } label: {
                     scheduleRow(
                         title: "默认课表",
-                        subtitle: defaultScheduleStartDate.map { CourseScheduleUtil.dateFormatter.string(from: $0) } ?? CourseScheduleUtil.emptyCourseScheduleText,
+                        subtitle: defaultScheduleStartDate.map { CourseSchedulePresentation.dateFormatter.string(from: $0) } ?? CourseSchedulePresentation.emptyCourseScheduleText,
                         isCurrent: currentScheduleID == nil
                     )
                     .contentShape(.rect)
@@ -58,10 +58,11 @@ struct CourseScheduleSettingsContent: View {
                         .foregroundStyle(.secondary)
                 }
                 ForEach(schedules) { schedule in
-                    NavigationLink(value: AppRoute.features(.education(.courseSchedule(.edit(schedule))))) {
+                    let params = CustomScheduleEditParams(scheduleID: schedule.id)
+                    NavigationLink(value: AppRoutes.courseScheduleEdit.entry(params)) {
                         scheduleRow(
                             title: schedule.name,
-                            subtitle: CourseScheduleUtil.dateFormatter.string(from: schedule.semesterStartDate),
+                            subtitle: CourseSchedulePresentation.dateFormatter.string(from: schedule.semesterStartDate),
                             isCurrent: currentScheduleID == schedule.id
                         )
                     }
@@ -264,20 +265,6 @@ struct CourseScheduleSettingsView: View {
                     self.schedules = schedules
                 }
             }
-        )
-    }
-}
-
-#Preview("CourseScheduleSettingsContent") {
-    NavigationStack {
-        CourseScheduleSettingsContent(
-            schedules: CourseSchedulePreviewData.customSchedules,
-            currentScheduleID: CourseSchedulePreviewData.currentCustomScheduleID,
-            defaultScheduleStartDate: .now,
-            hasSchoolSchedule: true,
-            onActivateDefault: {},
-            onActivateSchedule: { _ in },
-            onDeleteSchedule: { _ in }
         )
     }
 }

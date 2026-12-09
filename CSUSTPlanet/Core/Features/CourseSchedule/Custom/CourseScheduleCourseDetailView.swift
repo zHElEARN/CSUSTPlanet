@@ -43,14 +43,14 @@ private struct CourseScheduleSessionSection: View {
                     .pickerStyle(.menu)
 
                     Picker("开始节次", selection: $editingStartSection) {
-                        ForEach(1...10, id: \.self) { section in
+                        ForEach(1...ScheduleUtils.sectionTimeStrings.count, id: \.self) { section in
                             Text("第 \(section) 节").tag(section)
                         }
                     }
                     .pickerStyle(.menu)
 
                     Picker("结束节次", selection: $editingEndSection) {
-                        ForEach(1...10, id: \.self) { section in
+                        ForEach(1...ScheduleUtils.sectionTimeStrings.count, id: \.self) { section in
                             Text("第 \(section) 节").tag(section)
                         }
                     }
@@ -155,10 +155,10 @@ private struct CourseScheduleSessionSection: View {
     // MARK: - Helpers
 
     private func weekdayText(_ dayOfWeek: Int) -> String {
-        guard let day = EduHelper.DayOfWeek(rawValue: dayOfWeek) else {
+        guard let day = DayOfWeek(rawValue: dayOfWeek) else {
             return "未知"
         }
-        return "周\(day.stringValue)"
+        return "周\(day.chineseShortString)"
     }
 
     private func sessionSubtitle(_ session: CustomSessionGRDB) -> String {
@@ -326,27 +326,32 @@ private struct CourseScheduleCourseDetailContent: View {
 // MARK: - 业务容器
 
 struct CourseScheduleCourseDetailView: View {
-    @State var course: CustomCourseGRDB
+    let params: CustomCourseDetailParams
 
     @Environment(\.dismiss) private var dismiss
 
+    @State private var course: CustomCourseGRDB?
     @State private var sessions: [CustomSessionGRDB] = []
-    @State private var weekCount: Int = CourseScheduleUtil.weekCount
+    @State private var weekCount: Int = ScheduleUtils.defaultWeekCount
     @State private var sessionObserver: (any DatabaseCancellable)?
     @State private var isInitial: Bool = true
 
     @State private var errorToast: ToastState = .errorTitle
 
     var body: some View {
-        CourseScheduleCourseDetailContent(
-            course: course,
-            sessions: sessions,
-            weekCount: weekCount,
-            onSaveCourseInfo: saveCourseInfo,
-            onDeleteCourse: deleteCourse,
-            onSaveSession: saveSession,
-            onDeleteSession: deleteSession
-        )
+        ZStack {
+            if let course {
+                CourseScheduleCourseDetailContent(
+                    course: course,
+                    sessions: sessions,
+                    weekCount: weekCount,
+                    onSaveCourseInfo: saveCourseInfo,
+                    onDeleteCourse: deleteCourse,
+                    onSaveSession: saveSession,
+                    onDeleteSession: deleteSession
+                )
+            }
+        }
         .task {
             guard isInitial else { return }
             isInitial = false
@@ -360,7 +365,7 @@ struct CourseScheduleCourseDetailView: View {
     private func saveCourseInfo(name: String, teacher: String?, groupName: String?) -> Bool {
         do {
             try CustomCourseScheduleHelper.updateCourse(
-                id: course.id,
+                id: params.courseID,
                 name: name,
                 teacher: teacher,
                 groupName: groupName
@@ -376,7 +381,7 @@ struct CourseScheduleCourseDetailView: View {
 
     private func deleteCourse() {
         do {
-            try CustomCourseScheduleHelper.deleteCourse(id: course.id)
+            try CustomCourseScheduleHelper.deleteCourse(id: params.courseID)
             dismiss()
         } catch {
             errorToast.show(message: "删除失败：\(error.localizedDescription)")
@@ -417,12 +422,16 @@ struct CourseScheduleCourseDetailView: View {
     private func observeData() {
         guard let pool = DatabaseManager.shared.pool else { return }
 
+        let courseID = params.courseID
         let observation = ValueObservation.tracking { db -> (CustomCourseGRDB?, Int, [CustomSessionGRDB]) in
-            let fetchedCourse = try CustomCourseGRDB.fetchOne(db, key: course.id)
-            let weekCount = (try CustomCourseScheduleGRDB.fetchOne(db, key: course.scheduleId))?.weekCount ?? CourseScheduleUtil.weekCount
+            let fetchedCourse = try CustomCourseGRDB.fetchOne(db, key: courseID)
+            let weekCount =
+                try fetchedCourse.flatMap { course in
+                    try CustomCourseScheduleGRDB.fetchOne(db, key: course.scheduleId)?.weekCount
+                } ?? ScheduleUtils.defaultWeekCount
             let sessions =
                 try CustomSessionGRDB
-                .filter(CustomSessionGRDB.Columns.courseId == course.id)
+                .filter(CustomSessionGRDB.Columns.courseId == courseID)
                 .fetchAll(db)
             return (fetchedCourse, weekCount, sessions)
         }
@@ -443,28 +452,12 @@ struct CourseScheduleCourseDetailView: View {
             onChange: { result in
                 Task { @MainActor in
                     withAnimation {
-                        if let course = result.0 {
-                            self.course = course
-                        }
+                        course = result.0
                         weekCount = result.1
                         sessions = result.2
                     }
                 }
             }
-        )
-    }
-}
-
-#Preview("CourseScheduleCourseDetailContent") {
-    NavigationStack {
-        CourseScheduleCourseDetailContent(
-            course: CourseSchedulePreviewData.customCourse,
-            sessions: CourseSchedulePreviewData.customSessions,
-            weekCount: CourseSchedulePreviewData.weekCount,
-            onSaveCourseInfo: { _, _, _ in true },
-            onDeleteCourse: {},
-            onSaveSession: { _, _, _, _, _, _ in true },
-            onDeleteSession: { _ in }
         )
     }
 }

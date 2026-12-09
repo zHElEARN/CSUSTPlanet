@@ -1,0 +1,150 @@
+//
+//  AppTabItem.swift
+//  CSUSTPlanet
+//
+//  Created by Zachary Liu on 2026/4/12.
+//
+
+// MARK: - AppTabItem
+
+enum AppTabItem: Hashable {
+    case overview
+    case schedule
+    case features
+    case profile
+    case feature(FeatureTabID)
+
+    var rootRoute: RouteEntry {
+        switch self {
+        case .overview:
+            return AppRoutes.overview.entry()
+        case .schedule:
+            return AppRoutes.schedule.entry()
+        case .features:
+            return AppRoutes.features.entry()
+        case .profile:
+            return AppRoutes.profile.entry()
+        case .feature(let feature):
+            return feature.rootRoute.entry()
+        }
+    }
+}
+
+// MARK: - FeatureTabID
+
+enum FeatureTabID: Hashable {
+    case courseSchedule
+    case gradeQuery
+    case examSchedule
+    case gradeAnalysis
+
+    case courses
+    case assignments
+    case chaoxingAssignments
+
+    case electricityQuery
+    case availableClassroom
+    case campusMap
+    case schoolCalendar
+    case electricityRecharge
+    case webVPNConverter
+    case eval
+
+    case physicsExperimentSchedule
+    case physicsExperimentGrade
+
+    case cet
+    case mandarin
+    case ncre
+
+    var name: String {
+        switch self {
+        case .courseSchedule: return "我的课表"
+        case .gradeQuery: return "成绩查询"
+        case .examSchedule: return "考试安排"
+        case .gradeAnalysis: return "成绩分析"
+        case .courses: return "课程"
+        case .assignments: return "作业"
+        case .chaoxingAssignments: return "学习通作业"
+        case .electricityQuery: return "电量查询"
+        case .availableClassroom: return "空教室查询"
+        case .campusMap: return "校园地图"
+        case .schoolCalendar: return "校历"
+        case .electricityRecharge: return "电费充值"
+        case .webVPNConverter: return "WebVPN"
+        case .eval: return "评教系统"
+        case .physicsExperimentSchedule: return "实验安排"
+        case .physicsExperimentGrade: return "实验成绩"
+        case .cet: return "四六级查询"
+        case .mandarin: return "普通话查询"
+        case .ncre: return "计算机等级查询"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .courseSchedule: return "calendar"
+        case .gradeQuery: return "doc.text.magnifyingglass"
+        case .examSchedule: return "pencil.and.outline"
+        case .gradeAnalysis: return "chart.bar.xaxis"
+        case .courses: return "books.vertical.fill"
+        case .assignments: return "list.bullet.clipboard"
+        case .chaoxingAssignments: return "list.bullet.clipboard"
+        case .electricityQuery: return "bolt.fill"
+        case .availableClassroom: return "building.2.fill"
+        case .campusMap: return "map.fill"
+        case .eval: return "pencil.and.list.clipboard"
+        case .schoolCalendar: return "calendar.badge.clock"
+        case .electricityRecharge: return "creditcard.fill"
+        case .webVPNConverter: return "lock.shield"
+        case .physicsExperimentSchedule: return "calendar"
+        case .physicsExperimentGrade: return "doc.text"
+        case .cet: return "character.book.closed"
+        case .mandarin: return "mic.circle.fill"
+        case .ncre: return "desktopcomputer"
+        }
+    }
+
+    var rootRoute: AppPage<NoParams> {
+        switch self {
+        case .courseSchedule:
+            return AppRoutes.courseSchedule
+        case .gradeQuery:
+            return AppRoutes.gradeQuery
+        case .examSchedule:
+            return AppRoutes.examSchedule
+        case .gradeAnalysis:
+            return AppRoutes.gradeAnalysis
+        case .courses:
+            return AppRoutes.courses
+        case .assignments:
+            return AppRoutes.assignments
+        case .chaoxingAssignments:
+            return AppRoutes.chaoxingAssignments
+        case .electricityQuery:
+            return AppRoutes.dormList
+        case .availableClassroom:
+            return AppRoutes.availableClassroom
+        case .campusMap:
+            return AppRoutes.campusMap
+        case .schoolCalendar:
+            return AppRoutes.schoolCalendarList
+        case .electricityRecharge:
+            return AppRoutes.electricityRecharge
+        case .webVPNConverter:
+            return AppRoutes.webVPNConverter
+        case .eval:
+            return AppRoutes.eval
+        case .physicsExperimentSchedule:
+            return AppRoutes.physicsExperimentSchedule
+        case .physicsExperimentGrade:
+            return AppRoutes.physicsExperimentGrade
+        case .cet:
+            return AppRoutes.cetQuery
+        case .mandarin:
+            return AppRoutes.mandarinQuery
+        case .ncre:
+            return AppRoutes.ncreQuery
+        }
+    }
+}

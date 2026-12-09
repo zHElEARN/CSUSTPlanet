@@ -26,14 +26,31 @@ struct CourseStatusWidgetAttributes: ActivityAttributes, Equatable {
 }
 
 struct CourseStatusWidgetLiveActivity: Widget {
+    private enum CoursePhase {
+        case upcoming
+        case inProgress
+        case ended
+    }
+
     let dateFormatter = {
         let dateFormatter = DateFormatter()
         dateFormatter.dateFormat = "HH:mm"
         return dateFormatter
     }()
 
+    private func coursePhase(for context: ActivityViewContext<CourseStatusWidgetAttributes>) -> CoursePhase {
+        if context.state.now < context.attributes.startDate {
+            return context.isStale ? .inProgress : .upcoming
+        } else if context.state.now < context.attributes.endDate {
+            return context.isStale ? .ended : .inProgress
+        } else {
+            return .ended
+        }
+    }
+
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: CourseStatusWidgetAttributes.self) { context in
+            let phase = coursePhase(for: context)
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
                     VStack(alignment: .leading, spacing: 0) {
@@ -63,7 +80,8 @@ struct CourseStatusWidgetLiveActivity: Widget {
                     }
                 }
                 Divider()
-                if context.state.now < context.attributes.startDate {
+                switch phase {
+                case .upcoming:
                     VStack(alignment: .leading) {
                         Text("距离上课还有")
                             .font(.caption)
@@ -72,7 +90,7 @@ struct CourseStatusWidgetLiveActivity: Widget {
                             .bold()
                             .foregroundStyle(.yellow)
                     }
-                } else if context.state.now <= context.attributes.endDate {
+                case .inProgress:
                     VStack(alignment: .leading) {
                         Text("距离下课还有")
                             .font(.caption)
@@ -84,7 +102,7 @@ struct CourseStatusWidgetLiveActivity: Widget {
                     ProgressView(timerInterval: context.attributes.startDate...context.attributes.endDate, countsDown: false, label: {}, currentValueLabel: {})
                         .progressViewStyle(.linear)
                         .tint(.cyan)
-                } else {
+                case .ended:
                     Text("已下课")
                         .font(.title2)
                         .bold()
@@ -92,9 +110,10 @@ struct CourseStatusWidgetLiveActivity: Widget {
                 }
             }
             .padding()
-            .activityBackgroundTint(.black.opacity(0.5))
+            .activityBackgroundTint(.clear)
         } dynamicIsland: { context in
-            DynamicIsland {
+            let phase = coursePhase(for: context)
+            return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     Text(context.attributes.teacher ?? "无教师")
                         .font(.caption)
@@ -126,7 +145,8 @@ struct CourseStatusWidgetLiveActivity: Widget {
                             .frame(maxWidth: .infinity)
                             .padding(.bottom, 6)
 
-                        if context.state.now < context.attributes.startDate {
+                        switch phase {
+                        case .upcoming:
                             Text("距离上课还有")
                                 .font(.caption)
                             Text(timerInterval: context.state.now...context.attributes.startDate, showsHours: false)
@@ -136,7 +156,7 @@ struct CourseStatusWidgetLiveActivity: Widget {
                                 .multilineTextAlignment(.center)
                                 .frame(maxWidth: .infinity)
                                 .foregroundStyle(.yellow)
-                        } else if context.state.now >= context.attributes.startDate && context.state.now <= context.attributes.endDate {
+                        case .inProgress:
                             Text("距离下课还有")
                                 .font(.caption)
                             Text(timerInterval: context.attributes.startDate...context.attributes.endDate, showsHours: false)
@@ -152,7 +172,7 @@ struct CourseStatusWidgetLiveActivity: Widget {
                                 .multilineTextAlignment(.center)
                                 .frame(maxWidth: .infinity)
                                 .padding(.horizontal)
-                        } else {
+                        case .ended:
                             Text("已下课")
                                 .font(.title2)
                                 .fontWeight(.bold)
@@ -164,18 +184,20 @@ struct CourseStatusWidgetLiveActivity: Widget {
                     }
                 }
             } compactLeading: {
-                if context.state.now < context.attributes.startDate {
+                switch phase {
+                case .upcoming:
                     Text("即将上课")
                         .font(.caption2)
-                } else if context.state.now >= context.attributes.startDate && context.state.now <= context.attributes.endDate {
+                case .inProgress:
                     Text("上课中")
                         .font(.caption2)
-                } else {
+                case .ended:
                     Text("已下课")
                         .font(.caption2)
                 }
             } compactTrailing: {
-                if context.state.now < context.attributes.startDate {
+                switch phase {
+                case .upcoming:
                     Text("00:00")
                         .font(.caption2)
                         .hidden()
@@ -184,7 +206,7 @@ struct CourseStatusWidgetLiveActivity: Widget {
                                 .font(.caption2)
                                 .foregroundStyle(.yellow)
                         }
-                } else if context.state.now >= context.attributes.startDate && context.state.now <= context.attributes.endDate {
+                case .inProgress:
                     Text("00:00")
                         .font(.caption2)
                         .hidden()
@@ -193,13 +215,14 @@ struct CourseStatusWidgetLiveActivity: Widget {
                                 .font(.caption2)
                                 .foregroundStyle(.cyan)
                         }
-                } else {
+                case .ended:
                     Image(systemName: "checkmark.circle")
                         .foregroundStyle(.green)
                         .imageScale(.large)
                 }
             } minimal: {
-                if context.state.now < context.attributes.startDate {
+                switch phase {
+                case .upcoming:
                     ProgressView(timerInterval: context.state.now...context.attributes.startDate, countsDown: false, label: {}) {
                         Image(systemName: "bell.fill")
                             .font(.system(size: 10, weight: .bold))
@@ -207,7 +230,7 @@ struct CourseStatusWidgetLiveActivity: Widget {
                     }
                     .progressViewStyle(.circular)
                     .tint(.yellow)
-                } else if context.state.now >= context.attributes.startDate && context.state.now <= context.attributes.endDate {
+                case .inProgress:
                     ProgressView(timerInterval: context.attributes.startDate...context.attributes.endDate, countsDown: false, label: {}) {
                         Image(systemName: "book.pages.fill")
                             .font(.system(size: 10, weight: .bold))
@@ -215,7 +238,7 @@ struct CourseStatusWidgetLiveActivity: Widget {
                     }
                     .progressViewStyle(.circular)
                     .tint(.cyan)
-                } else {
+                case .ended:
                     Image("MinimalLogo")
                         .resizable()
                         .scaledToFit()

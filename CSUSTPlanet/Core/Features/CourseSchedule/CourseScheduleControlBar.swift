@@ -23,7 +23,7 @@ struct CourseScheduleControlBar: View {
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text("今日 \(CourseScheduleUtil.dateFormatter.string(from: .now))")
+                Text("今日 \(CourseSchedulePresentation.dateFormatter.string(from: .now))")
                     .font(layoutConfig.isWideSize ? .title3 : .headline)
                     .fontWeight(.bold)
                     .foregroundColor(.primary)
@@ -100,16 +100,4 @@ struct CourseScheduleControlBar: View {
         .background(Color(PlatformColor.systemBackground))
         #endif
     }
-}
-
-#Preview("CourseScheduleConflictCard") {
-    @Previewable @State var currentWeek = CourseSchedulePreviewData.currentWeek
-
-    CourseScheduleControlBar(
-        remarks: CourseSchedulePreviewData.remarks,
-        subtitle: CourseSchedulePreviewData.subtitle,
-        realCurrentWeek: CourseSchedulePreviewData.realCurrentWeek,
-        currentWeek: $currentWeek,
-        weekCount: CourseSchedulePreviewData.weekCount
-    )
 }

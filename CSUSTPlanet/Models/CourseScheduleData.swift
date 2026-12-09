@@ -7,18 +7,6 @@
 
 import CSUSTKit
 import Foundation
-import SwiftUI
-
-struct CourseDisplayInfo: Identifiable, Codable {
-    var id = UUID()
-    let course: EduHelper.Course
-    let session: EduHelper.ScheduleSession
-
-    init(course: EduHelper.Course, session: EduHelper.ScheduleSession) {
-        self.course = course
-        self.session = session
-    }
-}
 
 struct CourseScheduleData: Codable, Equatable {
     var semester: String?
@@ -27,6 +15,12 @@ struct CourseScheduleData: Codable, Equatable {
     var remarks: [String]
     /// 课表总周数，nil 表示默认 20 周（学校课表）
     var weekCount: Int?
+
+    var resolvedWeekCount: Int { weekCount ?? ScheduleUtils.defaultWeekCount }
+
+    func semesterStatus(at date: Date) -> SemesterStatus {
+        ScheduleUtils.semesterStatus(semesterStartDate: semesterStartDate, at: date, weekCount: resolvedWeekCount)
+    }
 
     init(
         semester: String?,
@@ -51,4 +45,8 @@ struct ActiveCourseSchedule: Codable, Equatable {
     var isCustomSchedule: Bool = false
     /// 课表名称：自定义课表为课表名，默认课表为学期名
     var scheduleName: String?
+    /// 当前自定义课表 ID（默认课表为 nil）
+    var scheduleID: String?
+    /// 自定义课表下与 data.courses 按顺序一一对应的课程 ID
+    var customCourseIDs: [String]?
 }

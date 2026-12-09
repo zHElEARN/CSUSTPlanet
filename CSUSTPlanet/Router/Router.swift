@@ -5,117 +5,92 @@
 //  Created by Zachary Liu on 2026/4/12.
 //
 
-import CSUSTKit
 import Foundation
-import GRDB
 import SwiftUI
 
 @MainActor
 @Observable
 final class Router {
     var selectedTab: AppTabItem = .overview
-    var isCompact: Bool = true
+    private var isCompact = true
 
-    private var paths: [AppTabItem: [AppRoute]] = [:]
+    private var paths: [AppTabItem: [RouteEntry]] = [:]
 
-    subscript(pathFor tab: AppTabItem) -> [AppRoute] {
-        get { paths[tab, default: []] }
-        set { paths[tab] = newValue }
-    }
-
-    var currentTrackPath: [String] {
-        var path = ["App", selectedTab.trackSegment]
-        let activeStack = paths[selectedTab, default: []]
-        path.append(contentsOf: activeStack.map(\.trackSegment))
-        return path
-    }
-
-    func deepLinkTo(feature: FeatureTabID, path: [AppRoute] = []) {
-        if isCompact {
-            selectedTab = .features
-            DispatchQueue.main.async {
-                self.paths[.features] = [feature.rootRoute] + path
+    subscript(pathFor tab: AppTabItem) -> [RouteEntry] {
+        get {
+            let path = paths[tab, default: []]
+            // 宽屏已经把功能首页作为 tab 根视图。
+            if case .feature = tab, path.first == tab.rootRoute {
+                return Array(path.dropFirst())
             }
-        } else {
-            let targetTab = AppTabItem.feature(feature)
-            selectedTab = targetTab
-            DispatchQueue.main.async {
-                self.paths[targetTab] = path
+            return path
+        }
+        set {
+            if case .feature = tab {
+                let first = paths[tab]?.first
+                // 站内从首页进入时保留首页，窄屏直达详情时可以从目标页开始。
+                if first == nil || first == tab.rootRoute || newValue.isEmpty {
+                    paths[tab] = [tab.rootRoute] + newValue
+                    return
+                }
             }
+            paths[tab] = newValue
         }
     }
 
-    func handleSizeClassChange(toCompact: Bool) {
-        if toCompact {
-            // Regular -> Compact，合并独立功能栈到 Features
-            if case .feature(let feature) = selectedTab {
-                selectedTab = .features
-                let independentPath = paths[.feature(feature), default: []]
-                paths[.features] = [feature.rootRoute] + independentPath
-            }
+    var currentTrackPath: [String] {
+        let pagePath = paths[selectedTab]?.last?.path ?? selectedTab.rootRoute.path
+        return ["app"] + pagePath.split(separator: "/").map(String.init)
+    }
+
+    func open(_ entry: RouteEntry) {
+        guard let owner = AppRoutes.tab(for: entry) else { return }
+
+        let tab: AppTabItem
+        if isCompact, case .feature = owner {
+            tab = .features
         } else {
-            // Compact -> Regular，从 Features 栈拆回独立功能栈
-            if selectedTab == .features {
-                let compactPath = paths[.features, default: []]
+            tab = owner
+        }
 
-                if let rootAppRoute = compactPath.first,
-                    let matchedFeature = FeatureTabID.allCases.first(where: { $0.rootRoute == rootAppRoute })
-                {
-                    let targetTab = AppTabItem.feature(matchedFeature)
-                    selectedTab = targetTab
-                    paths[targetTab] = Array(compactPath.dropFirst())
-                } else {
-                    selectedTab = .overview
-                }
+        paths[tab] = entry == tab.rootRoute ? [] : [entry]
+        selectedTab = tab
+    }
 
-                paths[.features] = []
+    /// 窄屏从概览进入功能时留在概览栈里下钻，宽屏仍切换到对应功能 Tab。
+    func openFromOverview(_ entry: RouteEntry) {
+        if isCompact, selectedTab == .overview {
+            self[pathFor: .overview].append(entry)
+        } else {
+            open(entry)
+        }
+    }
+
+    func push(_ entry: RouteEntry) {
+        self[pathFor: selectedTab].append(entry)
+    }
+
+    func handleSizeClassChange(toCompact: Bool) {
+        guard isCompact != toCompact else { return }
+        isCompact = toCompact
+
+        if toCompact, case .feature = selectedTab {
+            let path = paths[selectedTab, default: []]
+            paths[.features] = path.isEmpty ? [selectedTab.rootRoute] : path
+            selectedTab = .features
+        } else if !toCompact, selectedTab == .features {
+            let path = paths.removeValue(forKey: .features) ?? []
+            if let first = path.first, let owner = AppRoutes.tab(for: first), case .feature = owner {
+                paths[owner] = path
+                selectedTab = owner
+            } else {
+                selectedTab = .overview
             }
         }
     }
 
     func handleDeepLink(_ url: URL) {
-        guard url.scheme == "csustplanet", let host = url.host else { return }
-
-        let paths = url.pathComponents.filter { $0 != "/" }
-
-        switch (host, paths.first) {
-        case ("features", "electricity"):
-            if paths.count > 1,
-                let dormId = Int64(paths[1]),
-                let pool = DatabaseManager.shared.pool,
-                let dorm = try? pool.read({ try DormGRDB.filter(DormGRDB.Columns.id == dormId).fetchOne($0) })
-            {
-                deepLinkTo(feature: .electricityQuery, path: [.features(.campusTool(.dormList(.detail(.main(dorm)))))])
-            } else {
-                deepLinkTo(feature: .electricityQuery)
-            }
-
-        case ("features", "grade-analysis"):
-            deepLinkTo(feature: .gradeAnalysis)
-
-        case ("features", "course-schedule"):
-            deepLinkTo(feature: .courseSchedule)
-
-        case ("features", "assignments"):
-            deepLinkTo(feature: .assignments)
-
-        default:
-            break
-        }
-    }
-}
-
-struct AppRouteDestinationModifier: ViewModifier {
-    func body(content: Content) -> some View {
-        content
-            .navigationDestination(for: AppRoute.self) { route in
-                route.destinationView
-            }
-    }
-}
-
-extension View {
-    func withAppRouter() -> some View {
-        modifier(AppRouteDestinationModifier())
+        guard let entry = AppRoutes.entry(for: url) else { return }
+        open(entry)
     }
 }

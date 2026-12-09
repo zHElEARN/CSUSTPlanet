@@ -29,14 +29,7 @@ struct CSUSTPlanetApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
-        let databaseManager = DatabaseManager.shared
-        if MMKVHelper.CourseSchedule.currentScheduleID == nil || databaseManager.pool != nil {
-            CustomCourseScheduleHelper.syncActiveCourseSchedule()
-        }
-        _ = TrackHelper.shared
-        _ = NotificationManager.shared
-        _ = GlobalManager.shared
-
+        _ = ScheduleNotificationCoordinator.shared
         #if os(iOS)
         _ = BackgroundTaskHelper.shared
         _ = ActivityManager.shared

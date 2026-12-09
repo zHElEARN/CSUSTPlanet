@@ -5,43 +5,56 @@
 //  Created by Zhe_Learn on 2026/6/18.
 //
 
+import CSUSTKit
 import SwiftUI
 
 struct CourseScheduleContent: View {
+    private struct QuickAddRequest: Identifiable {
+        let id = UUID()
+        let scheduleID: String
+        let dayOfWeek: DayOfWeek
+        let startSection: Int
+        let endSection: Int
+        let week: Int
+        let weekCount: Int
+    }
+
     @State private var isSemestersSheetPresented: Bool = false
     @State private var isCalendarSettingsSheetPresented = false
     // 仅控制宽屏课程详情 inspector
     @State private var isCourseDetailInspectorPresented = false
-    @State private var selectedCourseInfo: CourseDisplayInfo?
+    @State private var selectedCourseInfo: CourseOccurrence?
+    @State private var selectedEmptySlot: CourseScheduleEmptySlot?
+    @State private var quickAddRequest: QuickAddRequest?
 
-    let weeklyCourses: [Int: [CourseDisplayInfo]]?
+    let weeklyCourses: [Int: [CourseOccurrence]]?
     let courseColors: [String: Color]
     let semesterStartDate: Date?
     let remarks: [String]
 
     let selectedSemester: String?
     let isCustomSchedule: Bool
+    let customScheduleID: String?
     let scheduleName: String?
 
     let isCourseScheduleLoading: Bool
-    let isCalendarExporting: Bool
 
     @Binding var currentWeek: Int
     let realCurrentWeek: Int?
     let weekCount: Int
 
     @Binding var errorToast: ToastState
-    @Binding var loadingToast: ToastState
+    @Binding var warningToast: ToastState
     @Binding var successToast: ToastState
 
     var onRefreshCourses: () async -> Void
     var onSelectSemester: (String?) async -> Void
-    var onAddCalendar: (Bool, CourseScheduleReminderOffset, Bool, CourseScheduleReminderOffset) async -> Void
+    var onAddCalendar: (String, [TimeInterval]) async throws -> Void
+    var onEditCourse: (CourseOccurrence) -> Void
 
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
-        let isWideSize = (sizeClass == .regular)
         let layoutConfig = CourseScheduleLayoutConfig(
             isWideSize: isWideSize,
             colSpacing: isWideSize ? 4 : 2,
@@ -93,7 +106,9 @@ struct CourseScheduleContent: View {
                         currentWeek: $currentWeek,
                         weekCount: weekCount,
                         isCourseDetailInspectorPresented: $isCourseDetailInspectorPresented,
-                        selectedCourseInfo: $selectedCourseInfo
+                        selectedCourseInfo: $selectedCourseInfo,
+                        selectedEmptySlot: $selectedEmptySlot,
+                        onConfirmEmptySlot: handleConfirmEmptySlot
                     )
 
                     #if os(macOS)
@@ -126,13 +141,16 @@ struct CourseScheduleContent: View {
         .environment(\.courseScheduleLayoutConfig, layoutConfig)
         .apply { view in
             if !isWideSize {
-                view.sheet(item: $selectedCourseInfo) { courseInfo in
-                    NavigationStack {
-                        CourseScheduleDetailView(
-                            course: courseInfo.course,
-                            session: courseInfo.session,
-                            isToolbarPresented: true,
-                        )
+                view.sheet(isPresented: courseDetailSheetPresented) { [selectedCourseInfo] in
+                    if let selectedCourseInfo {
+                        NavigationStack {
+                            CourseScheduleDetailView(
+                                course: selectedCourseInfo.course,
+                                session: selectedCourseInfo.session,
+                                isToolbarPresented: true,
+                                onEdit: editAction(for: selectedCourseInfo)
+                            )
+                        }
                     }
                 }
             } else {
@@ -162,7 +180,7 @@ struct CourseScheduleContent: View {
         .inlineToolbarTitle()
         .toolbar {
             ToolbarItem(placement: .secondaryAction) {
-                NavigationLink(value: AppRoute.features(.education(.courseSchedule(.settings)))) {
+                NavigationLink(value: AppRoutes.courseScheduleSettings.entry()) {
                     Label("课表设置", systemImage: "gearshape")
                 }
             }
@@ -171,12 +189,12 @@ struct CourseScheduleContent: View {
                     Button(action: { isSemestersSheetPresented = true }) {
                         Label("学期选择", systemImage: "slider.horizontal.3")
                     }
-                    .disabled(isCourseScheduleLoading || isCalendarExporting)
+                    .disabled(isCourseScheduleLoading)
 
                     Button(action: { isCalendarSettingsSheetPresented = true }) {
                         Label("添加课表到系统日历", systemImage: "calendar.badge.plus")
                     }
-                    .disabled(isCourseScheduleLoading || isCalendarExporting)
+                    .disabled(isCourseScheduleLoading)
                 }
 
                 ToolbarItem(placement: .primaryAction) {
@@ -187,7 +205,24 @@ struct CourseScheduleContent: View {
                             Label("刷新", systemImage: "arrow.clockwise")
                         }
                     }
-                    .disabled(isCourseScheduleLoading || isCalendarExporting)
+                    .disabled(isCourseScheduleLoading)
+                }
+            } else if let customScheduleID, weeklyCourses != nil {
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        selectedEmptySlot = nil
+                        let defaultEnd = min(2, max(ScheduleUtils.sectionTimeStrings.count, 1))
+                        quickAddRequest = QuickAddRequest(
+                            scheduleID: customScheduleID,
+                            dayOfWeek: .monday,
+                            startSection: 1,
+                            endSection: defaultEnd,
+                            week: currentWeek,
+                            weekCount: weekCount
+                        )
+                    } label: {
+                        Label("添加课程", systemImage: "plus")
+                    }
                 }
             }
         }
@@ -196,9 +231,37 @@ struct CourseScheduleContent: View {
                 isCourseDetailInspectorPresented = true
             }
         }
+        .onChange(of: currentWeek) { _, newWeek in
+            if selectedEmptySlot?.week != newWeek {
+                selectedEmptySlot = nil
+            }
+        }
+        .onChange(of: customScheduleID) { _, _ in
+            selectedEmptySlot = nil
+            selectedCourseInfo = nil
+        }
+        .onChange(of: weeklyCourses) { _, newWeeklyCourses in
+            selectedEmptySlot = nil
+            if let current = selectedCourseInfo {
+                let allOccurrences = newWeeklyCourses?.values.flatMap { $0 } ?? []
+                if !allOccurrences.contains(current) {
+                    selectedCourseInfo = nil
+                }
+            }
+        }
         .errorToast($errorToast)
-        .loadingToast($loadingToast)
+        .warningToast($warningToast)
         .successToast($successToast)
+        .sheet(item: $quickAddRequest) { request in
+            CourseScheduleQuickAddSheet(
+                scheduleID: request.scheduleID,
+                initialDayOfWeek: request.dayOfWeek,
+                initialStartSection: request.startSection,
+                initialEndSection: request.endSection,
+                initialWeek: request.week,
+                weekCount: request.weekCount
+            )
+        }
         .sheet(isPresented: $isCalendarSettingsSheetPresented) {
             CourseScheduleCalendarSettings(onAdd: onAddCalendar)
                 .presentationDetents([.medium, .large])
@@ -209,6 +272,43 @@ struct CourseScheduleContent: View {
         }
     }
 
+    private func handleConfirmEmptySlot(_ slot: CourseScheduleEmptySlot) {
+        selectedEmptySlot = nil
+        if isCustomSchedule, let customScheduleID {
+            quickAddRequest = QuickAddRequest(
+                scheduleID: customScheduleID,
+                dayOfWeek: slot.dayOfWeek,
+                startSection: slot.section,
+                endSection: slot.section,
+                week: slot.week,
+                weekCount: weekCount
+            )
+        } else {
+            warningToast.show(message: "当前为默认课表，请先在课表设置中创建并启用自定义课表")
+        }
+    }
+
+    private func editAction(for occurrence: CourseOccurrence) -> (() -> Void)? {
+        guard isCustomSchedule, customScheduleID != nil else { return nil }
+        return {
+            if !isWideSize {
+                selectedCourseInfo = nil
+            }
+            onEditCourse(occurrence)
+        }
+    }
+
+    private var isWideSize: Bool {
+        sizeClass == .regular
+    }
+
+    private var courseDetailSheetPresented: Binding<Bool> {
+        Binding(
+            get: { selectedCourseInfo != nil },
+            set: { if !$0 { selectedCourseInfo = nil } }
+        )
+    }
+
     @ViewBuilder
     var sheetContent: some View {
         if let courseInfo = selectedCourseInfo {
@@ -216,34 +316,10 @@ struct CourseScheduleContent: View {
                 course: courseInfo.course,
                 session: courseInfo.session,
                 isToolbarPresented: false,
+                onEdit: editAction(for: courseInfo)
             )
         } else {
             ContentUnavailableView("请选择课程查看详情", systemImage: "doc.text.magnifyingglass")
         }
-    }
-}
-
-#Preview("CourseScheduleContent") {
-    NavigationStack {
-        CourseScheduleContent(
-            weeklyCourses: [:],
-            courseColors: [:],
-            semesterStartDate: nil,
-            remarks: [],
-            selectedSemester: nil,
-            isCustomSchedule: false,
-            scheduleName: nil,
-            isCourseScheduleLoading: false,
-            isCalendarExporting: false,
-            currentWeek: .constant(1),
-            realCurrentWeek: 1,
-            weekCount: 20,
-            errorToast: .constant(.errorTitle),
-            loadingToast: .constant(.loadingTitle),
-            successToast: .constant(.successTitle),
-            onRefreshCourses: {},
-            onSelectSemester: { _ in },
-            onAddCalendar: { _, _, _, _ in }
-        )
     }
 }

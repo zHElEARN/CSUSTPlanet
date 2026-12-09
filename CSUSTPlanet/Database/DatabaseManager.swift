@@ -9,6 +9,7 @@ import Combine
 import Foundation
 import GRDB
 import OSLog
+import Observation
 import os
 
 enum DatabaseManagerError: Error, LocalizedError {
@@ -22,38 +23,73 @@ enum DatabaseManagerError: Error, LocalizedError {
     }
 }
 
+@Observable
 final class DatabaseManager {
+    enum Status: Equatable {
+        case ready
+        case degraded(message: String)
+        case failed(message: String)
+    }
+
     static let shared = DatabaseManager()
 
-    private var databasePool: DatabasePool?
-    var pool: DatabasePool? { databasePool }
-    var poolThrows: DatabasePool {
+    @ObservationIgnored private var databaseWriter: (any DatabaseWriter)?
+    var pool: (any DatabaseWriter)? { databaseWriter }
+    var poolThrows: any DatabaseWriter {
         get throws {
-            guard let databasePool else {
+            guard let databaseWriter else {
                 throw DatabaseManagerError.databaseUnavailable
             }
-            return databasePool
+            return databaseWriter
         }
     }
 
-    private(set) var hasFatalError = false
-    private(set) var fatalErrorMessage: String = ""
+    private(set) var status: Status = .ready
 
     private init() {
-        do {
-            var configuration = Configuration()
-            configuration.foreignKeysEnabled = true
-            configuration.busyMode = .timeout(5)
-            configuration.label = "CSUSTPlanet.GRDB"
-
-            let databasePool = try DatabasePool(path: Constants.grdbDatabaseURL.path, configuration: configuration)
-            try Self.migrator.migrate(databasePool)
-            self.databasePool = databasePool
-        } catch {
-            self.databasePool = nil
-            self.hasFatalError = true
-            self.fatalErrorMessage = "数据库初始化失败：\(error.localizedDescription)"
+        var lastFileError: Error?
+        for _ in 0..<2 {
+            do {
+                self.databaseWriter = try Self.openFileWriter()
+                return
+            } catch {
+                lastFileError = error
+            }
         }
+
+        let message = lastFileError?.localizedDescription ?? "未知错误"
+        if let writer = try? Self.openInMemoryWriter() {
+            self.databaseWriter = writer
+            self.status = .degraded(message: message)
+        } else {
+            self.databaseWriter = nil
+            self.status = .failed(message: message)
+        }
+    }
+
+    private static func makeConfiguration() -> Configuration {
+        var configuration = Configuration()
+        configuration.foreignKeysEnabled = true
+        configuration.busyMode = .timeout(5)
+        configuration.label = "CSUSTPlanet.GRDB"
+        return configuration
+    }
+
+    private static func openFileWriter() throws -> any DatabaseWriter {
+        let writer = try DatabasePool(path: Constants.grdbDatabaseURL.path, configuration: makeConfiguration())
+        do {
+            try migrator.migrate(writer)
+        } catch {
+            try? writer.close()
+            throw error
+        }
+        return writer
+    }
+
+    private static func openInMemoryWriter() throws -> any DatabaseWriter {
+        let writer = try DatabaseQueue(configuration: makeConfiguration())
+        try migrator.migrate(writer)
+        return writer
     }
 
     private static var migrator: DatabaseMigrator {
@@ -151,6 +187,17 @@ final class DatabaseManager {
             }
 
             try db.create(index: "idx_custom_sessions_courseId", on: CustomSessionGRDB.databaseTableName, columns: [CustomSessionGRDB.Columns.courseId.name])
+        }
+
+        migrator.registerMigration("v7_create_custom_schedule_events") { db in
+            try db.create(table: CustomScheduleEventGRDB.databaseTableName) { t in
+                t.column(CustomScheduleEventGRDB.Columns.id.name, .text).notNull().primaryKey()
+                t.column(CustomScheduleEventGRDB.Columns.title.name, .text).notNull()
+                t.column(CustomScheduleEventGRDB.Columns.startDate.name, .datetime).notNull()
+                t.column(CustomScheduleEventGRDB.Columns.endDate.name, .datetime).notNull()
+                t.column(CustomScheduleEventGRDB.Columns.location.name, .text)
+                t.column(CustomScheduleEventGRDB.Columns.notes.name, .text)
+            }
         }
 
         return migrator

@@ -22,7 +22,7 @@ struct RefreshGradeAnalysisTimelineIntent: AppIntent {
 
     static func update() async {
         do {
-            let mode: ConnectionMode = MMKVHelper.GlobalManager.isWebVPNModeEnabled ? .webVpn : .direct
+            let mode: ConnectionMode = MMKVHelper.GlobalManager.isWebVPNModeEnabled ? .webVPN : .direct
             let session = CookieHelper.shared.session
 
             let ssoHelper = SSOHelper(mode: mode, session: session)
@@ -44,7 +44,7 @@ struct RefreshGradeAnalysisTimelineIntent: AppIntent {
                 }
             }
 
-            let courseGrades = try await eduHelper.courseService.getCourseGrades()
+            let courseGrades = try await eduHelper.getCourseGrades()
             MMKVHelper.CourseGrades.cache = Cached<[EduHelper.CourseGrade]>(cachedAt: .now, value: courseGrades)
         } catch {
             return

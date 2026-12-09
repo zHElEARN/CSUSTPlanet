@@ -8,14 +8,26 @@
 import CSUSTKit
 import SwiftUI
 
+struct CourseScheduleEmptySlot: Equatable, Identifiable {
+    let week: Int
+    let dayOfWeek: DayOfWeek
+    let section: Int
+
+    var id: String {
+        "\(week)-\(dayOfWeek.rawValue)-\(section)"
+    }
+}
+
 struct CourseScheduleTable: View {
     let semesterStartDate: Date
     let targetWeek: Int
-    let weeklyCourses: [Int: [CourseDisplayInfo]]
+    let weeklyCourses: [Int: [CourseOccurrence]]
     let courseColors: [String: Color]
 
     @Binding var isCourseDetailInspectorPresented: Bool
-    @Binding var selectedCourseInfo: CourseDisplayInfo?
+    @Binding var selectedCourseInfo: CourseOccurrence?
+    @Binding var selectedEmptySlot: CourseScheduleEmptySlot?
+    let onConfirmEmptySlot: (CourseScheduleEmptySlot) -> Void
 
     @Environment(\.courseScheduleLayoutConfig) private var layoutConfig
 
@@ -30,6 +42,7 @@ struct CourseScheduleTable: View {
                     courseColors: courseColors,
                     isCourseDetailInspectorPresented: $isCourseDetailInspectorPresented,
                     selectedCourseInfo: $selectedCourseInfo,
+                    selectedEmptySlot: $selectedEmptySlot,
                 )
             }
         }
@@ -43,15 +56,15 @@ struct CourseScheduleTable: View {
         HStack(spacing: layoutConfig.colSpacing) {
             // 左侧时间列
             VStack(spacing: layoutConfig.rowSpacing) {
-                ForEach(1...10, id: \.self) { section in
+                ForEach(1...ScheduleUtils.sectionTimeStrings.count, id: \.self) { section in
                     VStack(spacing: 1) {
                         Text("\(section)")
                             .font(.system(size: layoutConfig.isWideSize ? 18 : 14, weight: .semibold, design: .rounded))
                             .foregroundColor(.primary)
 
                         VStack(spacing: 0) {
-                            Text(CourseScheduleUtil.sectionTimeString[section - 1].0)
-                            Text(CourseScheduleUtil.sectionTimeString[section - 1].1)
+                            Text(ScheduleUtils.sectionTimeStrings[section - 1].start)
+                            Text(ScheduleUtils.sectionTimeStrings[section - 1].end)
                         }
                         .font(.system(size: layoutConfig.isWideSize ? 12 : 9))
                         .foregroundColor(.secondary)
@@ -61,13 +74,38 @@ struct CourseScheduleTable: View {
             }
 
             VStack(spacing: layoutConfig.rowSpacing) {
-                ForEach(1...10, id: \.self) { _ in
+                ForEach(1...ScheduleUtils.sectionTimeStrings.count, id: \.self) { section in
                     HStack(spacing: layoutConfig.colSpacing) {
-                        ForEach(1...7, id: \.self) { _ in
-                            Rectangle()
-                                .fill(Color.primary.opacity(0.04))
+                        ForEach(DayOfWeek.allCases, id: \.self) { day in
+                            let slot = CourseScheduleEmptySlot(week: targetWeek, dayOfWeek: day, section: section)
+                            let isSelected = selectedEmptySlot == slot
+                            let cornerRadius: CGFloat = layoutConfig.isWideSize ? 8 : 4
+
+                            Button {
+                                if isSelected {
+                                    onConfirmEmptySlot(slot)
+                                } else {
+                                    selectedEmptySlot = slot
+                                }
+                            } label: {
+                                ZStack {
+                                    RoundedRectangle(cornerRadius: cornerRadius)
+                                        .fill(isSelected ? Color.accentColor.opacity(0.18) : Color.primary.opacity(0.04))
+
+                                    if isSelected {
+                                        RoundedRectangle(cornerRadius: cornerRadius)
+                                            .strokeBorder(Color.accentColor, lineWidth: 1.5)
+
+                                        Image(systemName: "plus")
+                                            .font(.system(size: layoutConfig.isWideSize ? 20 : 16, weight: .semibold))
+                                            .foregroundStyle(Color.accentColor)
+                                    }
+                                }
+                                .frame(maxWidth: .infinity)
                                 .frame(height: layoutConfig.sectionHeight)
-                                .cornerRadius(layoutConfig.isWideSize ? 8 : 4)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
                         }
                     }
                 }
@@ -79,13 +117,13 @@ struct CourseScheduleTable: View {
 
     @ViewBuilder
     private var header: some View {
-        let dates = CourseScheduleUtil.getDatesForWeek(semesterStartDate: semesterStartDate, week: targetWeek)
+        let dates = ScheduleUtils.dates(ofWeek: targetWeek, semesterStartDate: semesterStartDate)
 
         HStack(spacing: layoutConfig.colSpacing) {
             // 左上角月份显示区
             VStack(alignment: .center, spacing: 0) {
                 if let firstDate = dates.first {
-                    Text(CourseScheduleUtil.monthFormatter.string(from: firstDate))
+                    Text(CourseSchedulePresentation.monthFormatter.string(from: firstDate))
                         .font(.system(size: layoutConfig.isWideSize ? 18 : 14, weight: .bold))
                     Text("月")
                         .font(.system(size: layoutConfig.isWideSize ? 14 : 10))
@@ -95,10 +133,10 @@ struct CourseScheduleTable: View {
             .frame(width: layoutConfig.timeColWidth)
 
             // "周日" 到 "周六"
-            ForEach(Array(zip(EduHelper.DayOfWeek.allCases, dates)), id: \.0) { day, date in
-                let isToday = CourseScheduleUtil.isToday(date)
+            ForEach(Array(zip(DayOfWeek.allCases, dates)), id: \.0) { day, date in
+                let isToday = ScheduleUtils.isToday(date)
                 VStack(spacing: 2) {
-                    Text(day.stringValue)
+                    Text(day.chineseShortString)
                         .font(.system(size: layoutConfig.isWideSize ? 15 : 11))
                         .foregroundColor(isToday ? .accentColor : .secondary)
                         .fontWeight(isToday ? .bold : .medium)
@@ -107,7 +145,7 @@ struct CourseScheduleTable: View {
                         Circle()
                             .fill(isToday ? Color.accentColor : Color.clear)
 
-                        Text(CourseScheduleUtil.dayFormatter.string(from: date))
+                        Text(CourseSchedulePresentation.dayFormatter.string(from: date))
                             .font(.system(size: layoutConfig.isWideSize ? 18 : 14, weight: isToday ? .bold : .medium))
                             .foregroundColor(isToday ? .white : .primary)
                     }
@@ -134,15 +172,4 @@ struct CourseScheduleTable: View {
             }
         }
     }
-}
-
-#Preview("CourseScheduleTable") {
-    CourseScheduleTable(
-        semesterStartDate: CourseSchedulePreviewData.semesterStartDate,
-        targetWeek: 1,
-        weeklyCourses: [:],
-        courseColors: [:],
-        isCourseDetailInspectorPresented: .constant(false),
-        selectedCourseInfo: .constant(nil)
-    )
 }

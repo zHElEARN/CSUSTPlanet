@@ -44,7 +44,8 @@ struct CoursesContent: View {
         ) {
             ForEach(filteredCourses, id: \.id) { course in
                 CustomGroupBox {
-                    NavigationLink(value: AppRoute.features(.mooc(.courses(.detail(course))))) {
+                    let params = MoocCourseDetailParams(course: course)
+                    NavigationLink(value: AppRoutes.moocCourseDetail.entry(params)) {
                         courseRow(course)
                             .contentShape(.rect)
                     }
@@ -89,27 +90,5 @@ struct CoursesContent: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
         }
-    }
-}
-
-#Preview("Normal") {
-    NavigationStack {
-        CoursesContent(
-            courses: MoocPreviewData.courses,
-            isLoading: false,
-            errorToast: .constant(.errorTitle),
-            onRefreshCourses: {}
-        )
-    }
-}
-
-#Preview("Empty") {
-    NavigationStack {
-        CoursesContent(
-            courses: [],
-            isLoading: false,
-            errorToast: .constant(.errorTitle),
-            onRefreshCourses: {}
-        )
     }
 }

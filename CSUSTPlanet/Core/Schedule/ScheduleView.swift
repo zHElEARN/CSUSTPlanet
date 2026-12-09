@@ -9,8 +9,8 @@ import SwiftUI
 
 struct ScheduleView: View {
     @State private var events: [ScheduleEvent] = []
-    @State private var selectedEventKinds: Set<ScheduleEventKind> = Set(ScheduleEventKind.allCases)
-    @State private var showsEndedEvents = true
+    @State private var selectedEventKinds = MMKVHelper.Schedule.selectedEventKinds
+    @State private var showsEndedEvents = MMKVHelper.Schedule.showsEndedEvents
     @State private var referenceDate: Date = .now
     @State private var isInitialDataReady = false
 
@@ -40,6 +40,12 @@ struct ScheduleView: View {
             guard scenePhase == .active else { return }
             await refreshReferenceDate()
         }
+        .onChange(of: selectedEventKinds) { _, newValue in
+            MMKVHelper.Schedule.selectedEventKinds = newValue
+        }
+        .onChange(of: showsEndedEvents) { _, newValue in
+            MMKVHelper.Schedule.showsEndedEvents = newValue
+        }
     }
 
     private func refreshReferenceDate() async {
@@ -65,16 +71,24 @@ struct ScheduleView: View {
     }
 }
 
-#Preview("ScheduleView") {
-    NavigationStack {
-        ScheduleContent(
-            timeline: ScheduleTimelineBuilder.makeData(
-                events: SchedulePreviewData.events,
-                referenceDate: SchedulePreviewData.referenceDate
-            ),
-            isInitialDataReady: true,
-            selectedEventKinds: .constant(Set(ScheduleEventKind.allCases)),
-            showsEndedEvents: .constant(true)
-        )
+extension MMKVHelper {
+    enum Schedule {
+        @MMKVStorage(key: "Schedule.showsEndedEvents", defaultValue: true)
+        static var showsEndedEvents: Bool
+
+        @MMKVStorage(key: "Schedule.hiddenEventKinds", defaultValue: [])
+        static var hiddenEventKindIDs: [String]
+
+        static var selectedEventKinds: Set<ScheduleEventKind> {
+            get {
+                let hiddenKinds = Set(hiddenEventKindIDs.compactMap(ScheduleEventKind.init(rawValue:)))
+                return Set(ScheduleEventKind.allCases).subtracting(hiddenKinds)
+            }
+            set {
+                hiddenEventKindIDs = Set(ScheduleEventKind.allCases)
+                    .subtracting(newValue)
+                    .map(\.rawValue)
+            }
+        }
     }
 }

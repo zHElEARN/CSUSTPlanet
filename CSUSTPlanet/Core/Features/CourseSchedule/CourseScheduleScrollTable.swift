@@ -5,17 +5,20 @@
 //  Created by Zachary Liu on 2026/6/18.
 //
 
+import CSUSTKit
 import SwiftUI
 
 struct CourseScheduleScrollTable: View {
     let semesterStartDate: Date
-    let weeklyCourses: [Int: [CourseDisplayInfo]]
+    let weeklyCourses: [Int: [CourseOccurrence]]
     let courseColors: [String: Color]
 
     @Binding var currentWeek: Int
     let weekCount: Int
     @Binding var isCourseDetailInspectorPresented: Bool
-    @Binding var selectedCourseInfo: CourseDisplayInfo?
+    @Binding var selectedCourseInfo: CourseOccurrence?
+    @Binding var selectedEmptySlot: CourseScheduleEmptySlot?
+    let onConfirmEmptySlot: (CourseScheduleEmptySlot) -> Void
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
@@ -27,7 +30,9 @@ struct CourseScheduleScrollTable: View {
                         weeklyCourses: weeklyCourses,
                         courseColors: courseColors,
                         isCourseDetailInspectorPresented: $isCourseDetailInspectorPresented,
-                        selectedCourseInfo: $selectedCourseInfo
+                        selectedCourseInfo: $selectedCourseInfo,
+                        selectedEmptySlot: $selectedEmptySlot,
+                        onConfirmEmptySlot: onConfirmEmptySlot
                     )
                     .containerRelativeFrame(.horizontal)
                 }
@@ -42,16 +47,4 @@ struct CourseScheduleScrollTable: View {
             )
         )
     }
-}
-
-#Preview("CourseScheduleScrollTable") {
-    CourseScheduleScrollTable(
-        semesterStartDate: CourseSchedulePreviewData.semesterStartDate,
-        weeklyCourses: [:],
-        courseColors: [:],
-        currentWeek: .constant(1),
-        weekCount: CourseSchedulePreviewData.weekCount,
-        isCourseDetailInspectorPresented: .constant(false),
-        selectedCourseInfo: .constant(nil)
-    )
 }

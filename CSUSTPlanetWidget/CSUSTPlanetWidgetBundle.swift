@@ -15,6 +15,7 @@ struct CSUSTPlanetWidgetBundle: WidgetBundle {
         DormElectricityWidget()
         GradeAnalysisWidget()
         AssignmentsWidget()
+        ChaoxingAssignmentsWidget()
         TodayCoursesWidget()
         WeeklyCoursesWidget()
 

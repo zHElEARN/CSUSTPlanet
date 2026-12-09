@@ -6,6 +6,7 @@
 //
 
 import CSUSTKit
+import Foundation
 import SwiftUI
 
 struct AssignmentsOverviewView: View {
@@ -13,7 +14,7 @@ struct AssignmentsOverviewView: View {
     @Environment(Router.self) private var router
 
     var body: some View {
-        Button(action: { router.deepLinkTo(feature: .assignments) }) {
+        Button(action: { router.openFromOverview(AppRoutes.assignments.entry()) }) {
             CustomGroupBox {
                 cardContent(assignments: viewModel.submittableAssignments)
             }
@@ -65,9 +66,11 @@ private struct AssignmentListView: View {
     let assignments: [(courseName: String, assignment: MoocHelper.Assignment)]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ForEach(assignments.indices, id: \.self) { index in
-                AssignmentRowView(item: assignments[index])
+        TimelineView(.periodic(from: .now, by: 60)) { context in
+            VStack(alignment: .leading, spacing: 8) {
+                ForEach(assignments.indices, id: \.self) { index in
+                    AssignmentRowView(item: assignments[index], now: context.date)
+                }
             }
         }
     }
@@ -75,9 +78,10 @@ private struct AssignmentListView: View {
 
 private struct AssignmentRowView: View {
     let item: (courseName: String, assignment: MoocHelper.Assignment)
+    let now: Date
 
     private var deadlineStyle: RelativeDateStyle {
-        RelativeDateStyle.assignment(deadline: item.assignment.deadline)
+        RelativeDateStyle.assignment(deadline: item.assignment.deadline, now: now)
     }
 
     var body: some View {

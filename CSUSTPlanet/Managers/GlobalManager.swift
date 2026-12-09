@@ -24,7 +24,6 @@ final class GlobalManager {
         appearance = MMKVHelper.GlobalManager.appearance
         isUserAgreementAccepted = MMKVHelper.GlobalManager.isUserAgreementAccepted
         isWebVPNModeEnabled = MMKVHelper.GlobalManager.isWebVPNModeEnabled
-        isOnboardingPresented = !MMKVHelper.GlobalManager.hasCompletedOnboarding
 
         #if os(macOS)
         applyMacOSAppearance(appearance)
@@ -62,21 +61,11 @@ final class GlobalManager {
     var isUserAgreementShowing: Binding<Bool> {
         Binding(get: { !self.isUserAgreementAccepted }, set: { self.isUserAgreementAccepted = !$0 })
     }
-    var isOnboardingSheetShowing: Binding<Bool> {
-        Binding(
-            get: { self.isOnboardingPresented && !self.hasDatabaseFatalError && self.isUserAgreementAccepted && !self.isAppUpdateSheetPresented },
-            set: { self.isOnboardingPresented = $0 }
-        )
-    }
     var isWebVPNModeEnabled: Bool {
         didSet {
             MMKVHelper.GlobalManager.isWebVPNModeEnabled = isWebVPNModeEnabled
         }
     }
-    var isOnboardingPresented: Bool
-
-    var hasDatabaseFatalError = DatabaseManager.shared.hasFatalError
-    var databaseFatalErrorMessage: String = DatabaseManager.shared.fatalErrorMessage
 
     var latestAppVersion: PlanetConfigService.AppVersion?
     var isAppUpdateSheetPresented: Bool = false
@@ -94,8 +83,14 @@ final class GlobalManager {
             return
         }
 
+        #if os(iOS)
+        let platform = "ios"
+        #else
+        let platform = "macos"
+        #endif
+
         do {
-            let result = try await PlanetConfigService.checkAppVersion(currentVersionCode: currentVersionCode)
+            let result = try await PlanetConfigService.checkAppVersion(currentVersionCode: currentVersionCode, platform: platform)
 
             guard result.hasUpdate else {
                 Logger.globalManager.debug("启动版本检查完成：当前已是最新版本 \(currentVersionName, privacy: .public) (\(currentVersionCode))")
@@ -125,11 +120,6 @@ final class GlobalManager {
     func dismissAppUpdateSheet() {
         guard !isForceUpdateRequired else { return }
         isAppUpdateSheetPresented = false
-    }
-
-    func completeOnboarding() {
-        MMKVHelper.GlobalManager.hasCompletedOnboarding = true
-        isOnboardingPresented = false
     }
 
     #if os(macOS)

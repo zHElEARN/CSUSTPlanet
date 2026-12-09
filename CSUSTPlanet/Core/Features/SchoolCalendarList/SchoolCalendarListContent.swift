@@ -29,7 +29,8 @@ struct SchoolCalendarListContent: View {
         ) {
             ForEach(schoolCalendars) { calendar in
                 CustomGroupBox {
-                    NavigationLink(value: AppRoute.features(.campusTool(.schoolCalendarList(.detail(calendar))))) {
+                    let params = SchoolCalendarParams(semesterCode: calendar.semesterCode)
+                    NavigationLink(value: AppRoutes.schoolCalendarDetail.entry(params)) {
                         HStack {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(calendar.title)
@@ -51,27 +52,5 @@ struct SchoolCalendarListContent: View {
                 }
             }
         }
-    }
-}
-
-#Preview("Normal") {
-    NavigationStack {
-        SchoolCalendarListContent(
-            schoolCalendars: SchoolCalendarListPreviewData.calendars,
-            isLoadingCalendars: false,
-            errorToast: .constant(.errorTitle),
-            onQuery: {}
-        )
-    }
-}
-
-#Preview("Empty") {
-    NavigationStack {
-        SchoolCalendarListContent(
-            schoolCalendars: [],
-            isLoadingCalendars: false,
-            errorToast: .constant(.errorTitle),
-            onQuery: {}
-        )
     }
 }

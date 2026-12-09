@@ -14,6 +14,8 @@ struct WidgetSettingsView: View {
     @State private var gradeAnalysisRefreshFrequency = MMKVHelper.WidgetSettings.GradeAnalysis.refreshFrequency
     @State private var isAssignmentsAutoRefreshEnabled = MMKVHelper.WidgetSettings.Assignments.isAutoRefresh
     @State private var assignmentsRefreshFrequency = MMKVHelper.WidgetSettings.Assignments.refreshFrequency
+    @State private var isChaoxingAssignmentsAutoRefreshEnabled = MMKVHelper.WidgetSettings.ChaoxingAssignments.isAutoRefresh
+    @State private var chaoxingAssignmentsRefreshFrequency = MMKVHelper.WidgetSettings.ChaoxingAssignments.refreshFrequency
 
     var body: some View {
         Form {
@@ -72,6 +74,25 @@ struct WidgetSettingsView: View {
             }
             .onChange(of: assignmentsRefreshFrequency) { _, newValue in
                 MMKVHelper.WidgetSettings.Assignments.refreshFrequency = newValue
+            }
+
+            Section {
+                Toggle("自动刷新", isOn: $isChaoxingAssignmentsAutoRefreshEnabled.withAnimation())
+                if isChaoxingAssignmentsAutoRefreshEnabled {
+                    Picker("刷新频率", selection: $chaoxingAssignmentsRefreshFrequency) {
+                        ForEach(1..<7) { frequency in
+                            Text("\(frequency) 小时").tag(frequency)
+                        }
+                    }
+                }
+            } header: {
+                Text("学习通作业小组件")
+            }
+            .onChange(of: isChaoxingAssignmentsAutoRefreshEnabled) { _, newValue in
+                MMKVHelper.WidgetSettings.ChaoxingAssignments.isAutoRefresh = newValue
+            }
+            .onChange(of: chaoxingAssignmentsRefreshFrequency) { _, newValue in
+                MMKVHelper.WidgetSettings.ChaoxingAssignments.refreshFrequency = newValue
             }
         }
         .formStyle(.grouped)
