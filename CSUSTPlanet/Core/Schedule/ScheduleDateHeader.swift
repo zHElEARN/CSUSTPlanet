@@ -22,7 +22,7 @@ struct ScheduleDateHeader: View {
         }
         .apply { view in
             if #unavailable(iOS 26.0, macOS 26.0) {
-                view.frame(minWidth: 700)
+                view.frame(maxWidth: 700)
             } else {
                 view
             }
