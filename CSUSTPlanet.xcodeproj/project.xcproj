@@ -166,6 +166,7 @@
       "kind": "group",
       "name": "Frameworks",
       "children": [
+        { "path": "<SDK>/System/Library/Frameworks/ActivityKit.framework", "target-membership": [ { "build-phase": "CSUSTPlanet/frameworks", "platforms": [ "ios" ], "is-weak": true } ] },
         { "path": "<SDK>/System/Library/Frameworks/WidgetKit.framework", "target-membership": [ "CSUSTPlanetWidgetExtension/frameworks" ] },
         { "path": "<SDK>/System/Library/Frameworks/SwiftUI.framework", "target-membership": [ "CSUSTPlanetWidgetExtension/frameworks" ] },
       ],
