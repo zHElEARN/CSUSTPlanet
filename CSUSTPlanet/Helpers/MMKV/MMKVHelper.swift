@@ -144,6 +144,11 @@ protocol MMKVValueType {
     func write(to helper: MMKVHelper, key: String)
 }
 
+extension MMKVValueType where Self: Codable {
+    static func read(from helper: MMKVHelper, key: String) -> Self? { helper.object(forKey: key, as: Self.self) }
+    func write(to helper: MMKVHelper, key: String) { helper.set(forKey: key, self) }
+}
+
 extension String: MMKVValueType {
     static func read(from helper: MMKVHelper, key: String) -> String? { helper.string(forKey: key) }
     func write(to helper: MMKVHelper, key: String) { helper.set(forKey: key, self) }

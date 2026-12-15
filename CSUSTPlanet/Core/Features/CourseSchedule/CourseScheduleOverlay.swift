@@ -21,9 +21,7 @@ struct CourseScheduleOverlay: View {
 
     var body: some View {
         GeometryReader { geometry in
-            let contentWidth = geometry.size.width - (layoutConfig.horizontalPadding * 2)
-            let totalSpacingWidth = layoutConfig.colSpacing * 7
-            let dayColumnWidth = (contentWidth - layoutConfig.timeColWidth - totalSpacingWidth) / 7
+            let dayColumnWidth = calculateColumnWidth(for: geometry.size.width)
 
             ZStack(alignment: .topLeading) {
                 if let coursesForWeek = weeklyCourses[targetWeek] {
@@ -31,7 +29,7 @@ struct CourseScheduleOverlay: View {
                         let firstCourseInfo = group[0]
                         let startSection = firstCourseInfo.session.startSection
                         let endSection = group.map(\.session.endSection).max()!
-                        let courseHeight = calculateHeight(startSection: startSection, endSection: endSection)
+                        let courseHeight = layoutConfig.cardHeight(sectionSpan: endSection - startSection + 1)
                         let xOffset = layoutConfig.horizontalPadding + calculateXOffset(for: firstCourseInfo.session.dayOfWeek, columnWidth: dayColumnWidth)
                         let yOffset = calculateYOffset(startSection: startSection)
 
@@ -83,9 +81,10 @@ struct CourseScheduleOverlay: View {
         }
     }
 
-    private func calculateHeight(startSection: Int, endSection: Int) -> CGFloat {
-        let sections = CGFloat(endSection - startSection + 1)
-        return sections * layoutConfig.sectionHeight + (sections - 1) * layoutConfig.rowSpacing
+    private func calculateColumnWidth(for totalWidth: CGFloat) -> CGFloat {
+        let contentWidth = totalWidth - (layoutConfig.horizontalPadding * 2)
+        let totalSpacingWidth = layoutConfig.colSpacing * 7
+        return max(0, (contentWidth - layoutConfig.timeColWidth - totalSpacingWidth) / 7)
     }
 
     private func calculateYOffset(startSection: Int) -> CGFloat {

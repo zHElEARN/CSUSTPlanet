@@ -45,11 +45,13 @@ struct CourseScheduleView: View {
     @State private var successToast: ToastState = .successTitle
 
     @State private var isInitial: Bool = true
+    @State private var layoutConfig = MMKVHelper.CourseScheduleLayout.config
 
     var body: some View {
         CourseScheduleContent(
             weeklyCourses: weeklyCourses,
             courseColors: courseColors,
+            layoutConfig: layoutConfig,
             semesterStartDate: semesterStartDate,
             remarks: remarks,
             selectedSemester: selectedSemester,
@@ -75,6 +77,9 @@ struct CourseScheduleView: View {
         .hideTabBarOnCompact()
         .onReceive(MMKVHelper.CourseSchedule.$activeCourseSchedule.dropFirst().receive(on: RunLoop.main)) { cached in
             applyActiveSchedule(cached?.value)
+        }
+        .onReceive(MMKVHelper.CourseScheduleLayout.$config.dropFirst().receive(on: RunLoop.main)) { newConfig in
+            layoutConfig = newConfig
         }
         .task {
             guard isInitial else {

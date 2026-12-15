@@ -37,6 +37,9 @@ extension AppRoutes {
     static let courseScheduleSettings = AppPage("/features/course-schedule/settings", tab: .feature(.courseSchedule)) {
         CourseScheduleSettingsView()
     }
+    static let courseScheduleDisplaySettings = AppPage("/features/course-schedule/display-settings", tab: .feature(.courseSchedule)) {
+        CourseScheduleDisplaySettingsView()
+    }
     static let courseScheduleEdit = AppPage<CustomScheduleEditParams>("/features/course-schedule/edit", tab: .feature(.courseSchedule)) {
         CourseScheduleManageView(params: $0)
     }
@@ -165,6 +168,7 @@ extension AppRoutes {
             features.registration,
             courseSchedule.registration,
             courseScheduleSettings.registration,
+            courseScheduleDisplaySettings.registration,
             courseScheduleEdit.registration,
             customCourseDetail.registration,
             gradeQuery.registration,

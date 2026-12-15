@@ -29,6 +29,7 @@ struct CourseScheduleContent: View {
 
     let weeklyCourses: [Int: [CourseOccurrence]]?
     let courseColors: [String: Color]
+    let layoutConfig: CourseScheduleLayoutConfig
     let semesterStartDate: Date?
     let remarks: [String]
 
@@ -55,14 +56,7 @@ struct CourseScheduleContent: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
-        let layoutConfig = CourseScheduleLayoutConfig(
-            isWideSize: isWideSize,
-            colSpacing: isWideSize ? 4 : 2,
-            rowSpacing: isWideSize ? 4 : 2,
-            horizontalPadding: 5,
-            timeColWidth: isWideSize ? 50 : 30,
-            sectionHeight: isWideSize ? 90 : 60
-        )
+        let resolvedLayoutConfig = layoutConfig.resolved(isWideSize: isWideSize)
 
         VStack(spacing: 0) {
             CourseScheduleControlBar(
@@ -138,7 +132,7 @@ struct CourseScheduleContent: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .environment(\.courseScheduleLayoutConfig, layoutConfig)
+        .environment(\.courseScheduleLayoutConfig, resolvedLayoutConfig)
         .apply { view in
             if !isWideSize {
                 view.sheet(isPresented: courseDetailSheetPresented) { [selectedCourseInfo] in
@@ -179,9 +173,13 @@ struct CourseScheduleContent: View {
         )
         .inlineToolbarTitle()
         .toolbar {
-            ToolbarItem(placement: .secondaryAction) {
+            ToolbarItemGroup(placement: .secondaryAction) {
                 NavigationLink(value: AppRoutes.courseScheduleSettings.entry()) {
                     Label("课表设置", systemImage: "gearshape")
+                }
+
+                NavigationLink(value: AppRoutes.courseScheduleDisplaySettings.entry()) {
+                    Label("显示设置", systemImage: "textformat.size")
                 }
             }
             if !isCustomSchedule {
