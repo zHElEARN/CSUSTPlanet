@@ -15,6 +15,7 @@ struct ProfileView: View {
 
     @State var isLoginSheetPresented = false
     @State var isLogoutAlertPresented = false
+    @State private var successToast: ToastState = .successTitle
 
     var body: some View {
         Form {
@@ -104,6 +105,30 @@ struct ProfileView: View {
                     Text("关于 云岭星球")
                 }
 
+                Button(asyncAction: checkForUpdates) {
+                    HStack {
+                        Text("检查更新")
+                            .foregroundColor(.primary)
+                        Spacer()
+                        if globalManager.isCheckingAppVersion {
+                            ProgressView().smallControlSizeOnMac()
+                        } else if let latestVersion = globalManager.latestAppVersion {
+                            Text("新版本 \(latestVersion.versionName)")
+                                .font(.subheadline)
+                                .foregroundColor(.secondary)
+                        } else if let currentVersion = AppVersionUtil.currentVersionName {
+                            Text(currentVersion)
+                                .font(.subheadline)
+                                .foregroundColor(.secondary)
+                        }
+                    }
+                    .contentShape(.rect)
+                }
+                #if os(macOS)
+                .buttonStyle(.plain)
+                #endif
+                .disabled(globalManager.isCheckingAppVersion)
+
                 Link(destination: URL(string: "https://apps.apple.com/cn/app/id6748840801?action=write-review")!) {
                     Text("去 App Store 评分")
                         .foregroundColor(.primary)
@@ -136,6 +161,14 @@ struct ProfileView: View {
             Button("退出", role: .destructive, action: { AuthManager.shared.ssoLogout() })
         } message: {
             Text("确定要退出登录吗？")
+        }
+        .successToast($successToast)
+    }
+
+    private func checkForUpdates() async {
+        if await globalManager.checkAppVersion(isManual: true) == false {
+            let versionText = AppVersionUtil.currentVersionName.map { "当前版本 \($0)" } ?? "当前已是最新版本"
+            successToast.show(title: "已是最新版本", message: versionText)
         }
     }
 }

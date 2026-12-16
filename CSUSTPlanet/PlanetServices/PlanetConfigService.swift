@@ -133,7 +133,8 @@ enum PlanetConfigService {
             parameters: [
                 "platform": platform,
                 "currentVersionCode": currentVersionCode,
-            ]
+            ],
+            cachePolicy: .reloadIgnoringLocalCacheData
         )
     }
 }

@@ -18,7 +18,7 @@ import AppKit
 final class GlobalManager {
     static let shared = GlobalManager()
 
-    @ObservationIgnored private var isCheckingAppVersion = false
+    private(set) var isCheckingAppVersion = false
 
     private init() {
         appearance = MMKVHelper.GlobalManager.appearance
@@ -70,17 +70,19 @@ final class GlobalManager {
     var latestAppVersion: PlanetConfigService.AppVersion?
     var isAppUpdateSheetPresented: Bool = false
     var isForceUpdateRequired: Bool = false
+    var isAppUpdatePresentedManually: Bool = false
 
     var unreadAnnouncementsCount: Int = 0
 
-    private func checkAppVersion() async {
-        guard !isCheckingAppVersion else { return }
+    @discardableResult
+    func checkAppVersion(isManual: Bool = false) async -> Bool? {
+        guard !isCheckingAppVersion else { return nil }
         isCheckingAppVersion = true
         defer { isCheckingAppVersion = false }
 
         guard let currentVersionName = AppVersionUtil.currentVersionName, let currentVersionCode = AppVersionUtil.currentVersionCode else {
-            Logger.globalManager.error("启动版本检查失败：无法解析当前版本号")
-            return
+            Logger.globalManager.error("版本检查失败：无法解析当前版本号")
+            return nil
         }
 
         #if os(iOS)
@@ -93,33 +95,34 @@ final class GlobalManager {
             let result = try await PlanetConfigService.checkAppVersion(currentVersionCode: currentVersionCode, platform: platform)
 
             guard result.hasUpdate else {
-                Logger.globalManager.debug("启动版本检查完成：当前已是最新版本 \(currentVersionName, privacy: .public) (\(currentVersionCode))")
-                return
+                latestAppVersion = nil
+                isForceUpdateRequired = false
+                Logger.globalManager.debug("版本检查完成：当前已是最新版本 \(currentVersionName, privacy: .public) (\(currentVersionCode))")
+                return false
             }
 
             guard let latestVersion = result.latestVersion else {
-                Logger.globalManager.error("启动版本检查结果异常：hasUpdate 为 true 但 latestVersion 为空")
-                return
+                Logger.globalManager.error("版本检查结果异常：hasUpdate 为 true 但 latestVersion 为空")
+                return nil
             }
 
-            if !result.isForceUpdate, MMKVHelper.GlobalManager.ignoredAppUpdateVersionCode == latestVersion.versionCode {
-                Logger.globalManager.info("启动版本检查发现已忽略的版本更新：\(latestVersion.versionName, privacy: .public) (\(latestVersion.versionCode))，本次不再提示")
-                return
-            }
-
-            self.latestAppVersion = latestVersion
+            latestAppVersion = latestVersion
             isForceUpdateRequired = result.isForceUpdate
+
+            if !isManual, !result.isForceUpdate, MMKVHelper.GlobalManager.ignoredAppUpdateVersionCode == latestVersion.versionCode {
+                Logger.globalManager.info("版本检查发现已忽略的版本更新：\(latestVersion.versionName, privacy: .public) (\(latestVersion.versionCode))，本次不再提示")
+                return true
+            }
+
+            isAppUpdatePresentedManually = isManual
             isAppUpdateSheetPresented = true
 
-            Logger.globalManager.info("启动版本检查发现新版本：当前 \(currentVersionName, privacy: .public) (\(currentVersionCode))，最新 \(latestVersion.versionName, privacy: .public) (\(latestVersion.versionCode))，强制更新：\(result.isForceUpdate)")
+            Logger.globalManager.info("版本检查发现新版本：当前 \(currentVersionName, privacy: .public) (\(currentVersionCode))，最新 \(latestVersion.versionName, privacy: .public) (\(latestVersion.versionCode))，强制更新：\(result.isForceUpdate)")
+            return true
         } catch {
-            Logger.globalManager.error("启动版本检查失败：\(error.localizedDescription, privacy: .public)")
+            Logger.globalManager.error("版本检查失败：\(error.localizedDescription, privacy: .public)")
+            return nil
         }
-    }
-
-    func dismissAppUpdateSheet() {
-        guard !isForceUpdateRequired else { return }
-        isAppUpdateSheetPresented = false
     }
 
     #if os(macOS)
@@ -139,7 +142,6 @@ final class GlobalManager {
         guard !isForceUpdateRequired, let latestAppVersion else { return }
         MMKVHelper.GlobalManager.ignoredAppUpdateVersionCode = latestAppVersion.versionCode
         Logger.globalManager.info("用户已忽略版本更新：\(latestAppVersion.versionName, privacy: .public) (\(latestAppVersion.versionCode))")
-        dismissAppUpdateSheet()
     }
 }
 

@@ -11,6 +11,7 @@ import SwiftUI
 struct AppUpdateSheetView: View {
     @Bindable var globalManager = GlobalManager.shared
     @Environment(\.openURL) private var openURL
+    @Environment(\.dismiss) private var dismiss
 
     private var latestVersion: PlanetConfigService.AppVersion? {
         globalManager.latestAppVersion
@@ -42,12 +43,15 @@ struct AppUpdateSheetView: View {
         openURL(url)
 
         if !isForceUpdate {
-            globalManager.dismissAppUpdateSheet()
+            dismiss()
         }
     }
 
     private func handleLater() {
         globalManager.ignoreCurrentAppUpdate()
+        if !isForceUpdate {
+            dismiss()
+        }
     }
 
     var body: some View {
@@ -106,7 +110,11 @@ struct AppUpdateSheetView: View {
             .toolbar {
                 if !isForceUpdate {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("忽略本次", action: handleLater)
+                        if globalManager.isAppUpdatePresentedManually {
+                            Button("关闭") { dismiss() }
+                        } else {
+                            Button("忽略本次", action: handleLater)
+                        }
                     }
                 }
             }
