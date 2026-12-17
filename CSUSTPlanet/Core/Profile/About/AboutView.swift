@@ -55,6 +55,10 @@ struct AboutView: View {
                 NavigationLink(value: AppRoutes.openSourceLicenses.entry()) {
                     Text("开源许可")
                 }
+
+                NavigationLink(value: AppRoutes.contributors.entry()) {
+                    Text("贡献者")
+                }
             }
         }
         .formStyle(.grouped)

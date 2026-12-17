@@ -145,6 +145,9 @@ extension AppRoutes {
     static let licenseDetail = AppPage<LicenseDetailParams>("/profile/about/licenses/detail", tab: .profile) {
         OpenSourceLicenseDetailView(params: $0)
     }
+    static let contributors = AppPage("/profile/about/contributors", tab: .profile) {
+        ContributorsView()
+    }
     static let feedback = AppPage("/profile/feedback", tab: .profile) {
         FeedbackView()
     }
@@ -204,6 +207,7 @@ extension AppRoutes {
             about.registration,
             openSourceLicenses.registration,
             licenseDetail.registration,
+            contributors.registration,
             feedback.registration,
             userAgreement.registration,
         ]
