@@ -127,7 +127,7 @@ struct CampusMapView: View {
 
             ToolbarItem(placement: .navigation) {
                 Button(action: viewModel.toggleBuildingsList) {
-                    Image(systemName: "building.columns")
+                    Image(systemName: "list.bullet")
                 }
             }
         }
