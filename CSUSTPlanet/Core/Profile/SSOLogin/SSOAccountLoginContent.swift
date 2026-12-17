@@ -41,7 +41,15 @@ struct SSOAccountLoginContent: View {
             } header: {
                 Text("账号信息")
             } footer: {
-                Text("如果您不记得账号或密码，可以切换到 **“网页登录”** 尝试找回。\n\n账号密码将安全地保存在您的设备本地。当登录状态失效时，程序会自动帮您重新登录，无需反复手动输入。")
+                Text("请使用学校统一身份认证账号密码（非教务系统密码）。如果不记得密码，可以切换到 **“网页登录”** 尝试找回。\n\n账号密码将安全地保存在您的设备本地。当登录状态失效时，程序会自动帮您重新登录，无需反复手动输入。")
+            }
+
+            Section {
+                NavigationLink {
+                    SSOLoginHelpView()
+                } label: {
+                    Label("登录不上？查看账号与密码说明", systemImage: "questionmark.circle")
+                }
             }
         }
         .onChange(of: isUsernameFocused) { _, isFocused in
