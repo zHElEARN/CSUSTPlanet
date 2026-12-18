@@ -88,7 +88,7 @@ def release_export_options(platform_name)
   }
 end
 
-def build_release_for_platform(platform_name:, destination:, artifact_extension:, sdk: nil)
+def build_release_for_platform(platform_name:, destination:, artifact_extension:, sdk: nil, build_settings: [])
   export_options = release_export_options(platform_name)
   output_directory = File.expand_path("builds/#{platform_name}", __dir__)
   FileUtils.mkdir_p(output_directory)
@@ -97,7 +97,7 @@ def build_release_for_platform(platform_name:, destination:, artifact_extension:
   export_directory = File.join(build_directory, 'export')
   export_options_path = File.join(build_directory, 'ExportOptions.plist')
 
-  archive_release(archive_path, destination: destination, sdk: sdk)
+  archive_release(archive_path, destination: destination, sdk: sdk, build_settings: build_settings)
   export_options.merge!(mac_release_certificates(archive_path)) if platform_name == 'macos'
   File.write(export_options_path, Plist::Emit.dump(export_options))
   export_release(archive_path, export_directory, export_options_path, artifact_extension: artifact_extension)
@@ -126,7 +126,7 @@ def mac_installer_certificate(team_id)
   installer.first
 end
 
-def archive_release(archive_path, destination:, sdk:)
+def archive_release(archive_path, destination:, sdk:, build_settings: [])
   project_path = File.expand_path('../CSUSTPlanet.xcodeproj', __dir__)
   archive_command = [
     'xcodebuild', '-project', project_path, '-scheme', 'CSUSTPlanet',
@@ -134,6 +134,7 @@ def archive_release(archive_path, destination:, sdk:)
     '-archivePath', archive_path, '-hideShellScriptEnvironment'
   ]
   archive_command += ['-sdk', sdk] if sdk
+  archive_command += build_settings
   sh(*archive_command, 'archive')
 end
 
@@ -209,7 +210,8 @@ platform :mac do
       platform_name: 'macos',
       destination: 'generic/platform=macOS',
       artifact_extension: 'pkg',
-      sdk: 'macosx'
+      sdk: 'macosx',
+      build_settings: ['EXCLUDED_ARCHS=x86_64']
     )
     upload_release(artifact_path, platform: 'osx', artifact: :pkg) unless options[:skip_upload]
   end
