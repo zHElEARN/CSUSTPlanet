@@ -221,11 +221,19 @@
           "build-phase": { "build-phase": "frameworks" },
         }, {
           "package": "CSUSTKit",
-          "product-name": "CSUSTKit",
+          "product-name": "CSUSTKit-dynamic",
+          "build-phase": { "build-phase": "copy/Embed Frameworks", "code-sign-on-copy": true, "header-preservation": "remove-on-copy" },
+        }, {
+          "package": "CSUSTKit",
+          "product-name": "CSUSTKit-dynamic",
           "build-phase": { "build-phase": "frameworks" },
         }, {
           "package": "GRDB.swift",
-          "product-name": "GRDB",
+          "product-name": "GRDB-dynamic",
+          "build-phase": { "build-phase": "copy/Embed Frameworks", "code-sign-on-copy": true, "header-preservation": "remove-on-copy" },
+        }, {
+          "package": "GRDB.swift",
+          "product-name": "GRDB-dynamic",
           "build-phase": { "build-phase": "frameworks" },
         }, {
           "package": "JWTDecode",
@@ -312,6 +320,10 @@
           "$(inherited)",
           "@executable_path/Frameworks",
         ],
+        "LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]": [
+          "$(inherited)",
+          "@executable_path/../Frameworks",
+        ],
         "MARKETING_VERSION": "$(CSUSTPLANET_VERSION)",
         "OTHER_LDFLAGS[config=Debug][arch=*]": [
           "-Xlinker",
@@ -358,11 +370,11 @@
       "package-product-members": [
         {
           "package": "CSUSTKit",
-          "product-name": "CSUSTKit",
+          "product-name": "CSUSTKit-dynamic",
           "build-phase": { "build-phase": "frameworks" },
         }, {
           "package": "GRDB.swift",
-          "product-name": "GRDB",
+          "product-name": "GRDB-dynamic",
           "build-phase": { "build-phase": "frameworks" },
         }, {
           "package": "MMKV",
@@ -402,6 +414,11 @@
           "$(inherited)",
           "@executable_path/Frameworks",
           "@executable_path/../../Frameworks",
+        ],
+        "LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]": [
+          "$(inherited)",
+          "@executable_path/../Frameworks",
+          "@executable_path/../../../../Frameworks",
         ],
         "MACOSX_DEPLOYMENT_TARGET": "14.0",
         "MARKETING_VERSION": "$(CSUSTPLANET_VERSION)",
