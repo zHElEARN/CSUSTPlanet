@@ -1,24 +1,18 @@
 <img src="CSUSTPlanet/Resources/Assets.xcassets/MinimalLogo.imageset/logo_minimal.png" alt="云岭星球" height="64">
 
-# 云岭星球
+# CSUSTPlanet
 
-云岭星球是为大学生打造的校园服务助手，让您的校园生活更便捷高效。通过本应用，您可以随时查询课表、考试成绩和考试安排，实时掌握宿舍电量情况并接收低电量提醒，快速查看课程作业和作业截止日期
+云岭星球是面向长沙理工大学学生的校园服务工具，本仓库为 iOS、iPadOS 与 macOS 原生客户端。应用支持课表与日程、成绩与绩点、考试安排、课程与学习通作业、宿舍电量、空教室、校园地图、桌面小组件及实时活动等功能。
 
-云岭星球的校园网络库由[CSUSTKit](https://github.com/zHElEARN/CSUSTKit)提供支持
+本应用的校园网络层由 [CSUSTKit](https://github.com/zHElEARN/CSUSTKit) 提供支持，支持 iOS 17.0、iPadOS 17.0 及 macOS 14.0 以上系统。
 
-支持iOS及iPadOS最低17.0版本，macOS最低14.0版本
+## 下载安装
 
-## 安装
+请前往 [云岭星球官网](https://planet.zhelearn.com) 获取最新版本的下载方式。
 
-- 通过[App Store](https://apps.apple.com/cn/app/id6748840801)下载安装
-- 通过[TestFlight](https://testflight.apple.com/join/xMbzN8aU)加入测试
+## 本地构建
 
-## 构建
-
-> [!IMPORTANT]
-> **构建要求**：由于云岭星球集成了一些特定的 **App Capabilities**，构建本项目需要具备 **Apple Developer Program** 会员资格。使用免费开发者账号可能导致签名失败或无法正常编译
-
-### 步骤
+由于云岭星球集成了一些特定的 App Capabilities，完整构建本项目需要具备 Apple Developer Program 会员资格，使用免费开发者账号可能导致签名失败或无法正常编译。
 
 1. 克隆项目
 
@@ -29,67 +23,65 @@
 
 2. 项目配置
 
-   云岭星球使用了 `.xcconfig` 文件和环境变量来管理构建配置和敏感信息。在构建前，你需要完成以下两个配置文件的设置：
-   - 构建配置 (User.xcconfig)
+   云岭星球使用 `.xcconfig` 文件与环境变量来管理构建配置和签名信息。在构建前，请先准备以下配置：
 
-     复制构建配置模板文件，并填入你的开发者团队信息：
+   - **构建配置**
+
+     复制配置模板，并填入你的开发者 Team ID、Bundle Prefix 与后端地址等信息：
 
      ```bash
      cp Configs/User.xcconfig.template Configs/User.xcconfig
      ```
 
-   - 环境变量 (.env)
+   - **环境变量**
 
-     复制环境变量模板，用于 Fastlane 的签名管理，在 `.env` 文件中填入相应的 Apple ID 和密钥信息：
+     仅在使用 Fastlane 进行证书同步或发布时需要。复制环境变量模板并填入相应信息：
 
      ```bash
      cp .env.template .env
      ```
 
-3. 安装依赖
+3. 安装工具与依赖
 
-   本项目使用 Bundler 管理 Ruby 依赖（包括 Fastlane）
+   安装用于生成开源许可列表的 LicensePlist：
+
+   ```bash
+   brew install licenseplist
+   ```
+
+   如需使用 Fastlane 进行证书同步或发布，请通过 Bundler 安装 Ruby 依赖：
 
    ```bash
    gem install bundler
-   ```
-
-   安装项目所需的 Ruby gems并安装 iOS 依赖库
-
-   ```bash
    bundle install
    bundle exec fastlane ios sync_certs
    bundle exec fastlane mac sync_certs
    ```
 
-   安装用于构建开源许可列表的 LicensePlist
-
-   ```base
-   brew install licenseplist
-   ```
-
 4. 运行项目
 
-   使用 Xcode 打开项目文件 `CSUSTPlanet.xcodeproj`，即可构建并运行项目
+   使用 Xcode 打开 `CSUSTPlanet.xcodeproj`，确认签名配置后即可构建并运行项目。
 
-## 许可证
+## 相关项目
 
-本项目采用 **MIT License**。
-
-这意味着：
-
-- 您可以自由地商业化使用、复制、修改和分发本项目的源代码及其副本。
-- 您只需在分发时保留原作者的版权声明和许可声明即可。
-- 您可以将本项目代码集成到您的闭源或商业项目中，且无需公开您自己的源代码。
-- 作者不对使用本项目产生的任何后果承担法律责任。
-
-详见 [LICENSE](LICENSE) 文件。
+| 仓库 | 说明 |
+| --- | --- |
+| [CSUSTPlanet](https://github.com/zHElEARN/CSUSTPlanet) | 云岭星球 iOS、iPadOS 与 macOS 客户端 |
+| [CSUSTPlanet-Android](https://github.com/zHElEARN/CSUSTPlanet-Android) | 云岭星球 Android 客户端 |
+| [CSUSTKit](https://github.com/zHElEARN/CSUSTKit) | 长沙理工大学校园服务 Swift 库 |
+| [csustkit-rs](https://github.com/zHElEARN/csustkit-rs) | 长沙理工大学校园服务 Rust 库 |
+| [go-csust-planet](https://github.com/zHElEARN/go-csust-planet) | 云岭星球配套后端服务与管理后台 |
+| [csust-planet-share](https://github.com/zHElEARN/csust-planet-share) | 云岭星球官网与多端下载分享页 |
 
 ## 贡献
 
-欢迎并鼓励大家为 **云岭星球** 做出贡献，您可以 Fork 项目，进行修改并提交 Pull Request。
+欢迎为 CSUSTPlanet 做出贡献，你可以 Fork 本仓库，完成修改后提交 Pull Request。
 
-如果您在使用过程中遇到问题，或对 **云岭星球** 有任何建议，也欢迎提交 Issue 来告知我们！
+如果你在使用过程中遇到问题或有改进建议，也欢迎提交 Issue。
+
+## 许可证
+
+本项目采用 [MIT License](LICENSE) 开源。
 
 ---
 
