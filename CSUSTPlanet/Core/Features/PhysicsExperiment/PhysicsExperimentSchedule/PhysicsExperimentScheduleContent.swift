@@ -20,7 +20,11 @@ struct PhysicsExperimentScheduleContent: View {
     let onRefreshSchedules: () async -> Void
 
     private var courses: [PhysicsExperimentHelper.Course] {
-        data?.value ?? []
+        let now = Date.now
+        let allCourses = data?.value ?? []
+        let finished = allCourses.filter { now > $0.endTime }.sorted { $0.startTime < $1.startTime }
+        let upcoming = allCourses.filter { now <= $0.endTime }.sorted { $0.startTime < $1.startTime }
+        return upcoming + finished
     }
 
     var body: some View {
