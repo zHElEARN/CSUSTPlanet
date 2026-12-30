@@ -1,0 +1,48 @@
+name: Sync Contributors
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    name: Sync Contributors
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out CSUSTPlanet
+        uses: actions/checkout@v7
+        with:
+          path: CSUSTPlanet
+          token: ${{ secrets.GH_TOKEN }}
+
+      - name: Check out CSUSTPlanet-Android
+        uses: actions/checkout@v7
+        with:
+          repository: zHElEARN/CSUSTPlanet-Android
+          path: CSUSTPlanet-Android
+          token: ${{ secrets.GH_TOKEN }}
+
+      - name: Sync contributors
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+        run: python3 CSUSTPlanet/Scripts/sync-contributors.py CSUSTPlanet-Android/app/src/main/assets/contributors.json
+
+      - name: Commit and push changes
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if ! git -C CSUSTPlanet diff --quiet -- CSUSTPlanet/Resources/Data/Contributors.json; then
+            git -C CSUSTPlanet add CSUSTPlanet/Resources/Data/Contributors.json
+            git -C CSUSTPlanet commit -m "chore(我的): 同步更新贡献者名单"
+            git -C CSUSTPlanet push
+          fi
+
+          if ! git -C CSUSTPlanet-Android diff --quiet -- app/src/main/assets/contributors.json; then
+            git -C CSUSTPlanet-Android add app/src/main/assets/contributors.json
+            git -C CSUSTPlanet-Android commit -m "chore(profile): 同步更新贡献者名单"
+            git -C CSUSTPlanet-Android push
+          fi
